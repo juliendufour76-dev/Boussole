@@ -73,6 +73,91 @@ export default function ClientPortal() {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
   };
 
+  const handleAddTask = async ({ title, section: sectionName }) => {
+    const sectionTasks = tasks.filter((t) => (t.section || 'Tâches') === sectionName);
+    const nextOrder = sectionTasks.length
+      ? Math.max(...sectionTasks.map((t) => t.order || 0)) + 1
+      : 1;
+    const created = await base44.entities.Task.create({
+      project_id: project.id,
+      title,
+      section: sectionName,
+      status: 'todo',
+      priority: 'medium',
+      order: nextOrder,
+    });
+    setTasks((prev) => [...prev, created]);
+    base44.entities.TaskHistory.create({
+      task_id: created.id,
+      project_id: project.id,
+      action: 'created',
+      actor_name: identity?.name || 'Client',
+      actor_type: 'client',
+      note: `Tâche ajoutée dans « ${sectionName} »`,
+    });
+  };
+
+  const handleReorder = async ({ source, destination, draggableId }) => {
+    const sourceSection = source.droppableId;
+    const destSection = destination.droppableId;
+
+    // Optimistic update
+    setTasks((prev) => {
+      const next = [...prev];
+      const moved = next.find((t) => t.id === draggableId);
+      if (!moved) return prev;
+
+      // Build per-section ordered arrays based on current state
+      const bySection = {};
+      next.forEach((t) => {
+        const s = t.section || 'Tâches';
+        bySection[s] = bySection[s] || [];
+        bySection[s].push(t);
+      });
+      Object.keys(bySection).forEach((s) =>
+        bySection[s].sort((a, b) => (a.order || 0) - (b.order || 0))
+      );
+
+      // Remove from source
+      bySection[sourceSection] = (bySection[sourceSection] || []).filter(
+        (t) => t.id !== draggableId
+      );
+      // Insert in destination
+      const dest = bySection[destSection] || [];
+      dest.splice(destination.index, 0, { ...moved, section: destSection });
+      bySection[destSection] = dest;
+
+      // Reassign order numbers
+      const updated = [];
+      Object.entries(bySection).forEach(([s, arr]) => {
+        arr.forEach((t, i) => updated.push({ ...t, section: s, order: i + 1 }));
+      });
+      return updated;
+    });
+
+    // Persist: only update entries whose section/order actually changed
+    const moved = tasks.find((t) => t.id === draggableId);
+    if (moved && (sourceSection !== destSection || true)) {
+      // Update all tasks in affected sections to keep order coherent
+      const affectedSections = new Set([sourceSection, destSection]);
+      // Recompute from latest snapshot after setTasks settles via microtask
+      Promise.resolve().then(async () => {
+        const snapshot = await new Promise((resolve) => {
+          setTasks((cur) => {
+            resolve(cur);
+            return cur;
+          });
+        });
+        const updates = snapshot.filter((t) => affectedSections.has(t.section));
+        await Promise.all(
+          updates.map((t) =>
+            base44.entities.Task.update(t.id, { section: t.section, order: t.order })
+          )
+        );
+      });
+    }
+  };
+
   if (loading) {
     return (
       <div className="min-h-screen flex items-center justify-center">
@@ -155,7 +240,13 @@ export default function ClientPortal() {
             <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
             <p className="text-muted-foreground mt-1">Suivez l'avancement et validez les étapes au fil de l'eau.</p>
           </div>
-          <TaskList tasks={tasks} onToggle={handleToggleTask} onOpen={setActiveTask} />
+          <TaskList
+            tasks={tasks}
+            onToggle={handleToggleTask}
+            onOpen={setActiveTask}
+            onAdd={handleAddTask}
+            onReorder={handleReorder}
+          />
         </motion.section>
 
         {/* Key dates */}

@@ -19,7 +19,7 @@ export default function TaskRow({ task, onToggle, onOpen }) {
   return (
     <div
       className={cn(
-        "group flex items-center gap-4 px-5 py-4 hover:bg-muted/40 transition-colors border-b border-border/60 last:border-b-0",
+        "group flex items-center gap-4 pl-7 pr-5 py-4 hover:bg-muted/40 transition-colors border-b border-border/60 last:border-b-0",
         done && "opacity-60"
       )}
     >
