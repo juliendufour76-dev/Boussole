@@ -1,11 +1,16 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect, useRef, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, Calendar, User, Tag, Clock, History, MessageCircle } from 'lucide-react';
+import {
+  X, Calendar, User, Tag, Clock, History, MessageCircle,
+  Paperclip, Upload, Trash2, Edit3, FileText
+} from 'lucide-react';
 import { Button } from '@/components/ui/button';
+import { Textarea } from '@/components/ui/textarea';
 import { base44 } from '@/api/base44Client';
 import { formatDateRange } from '@/lib/clientPortal';
 import ReactMarkdown from 'react-markdown';
 import TaskComments from './TaskComments';
+import { DateEditor, AssigneeEditor } from './TaskInlineEditor';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -27,16 +32,45 @@ const ACTION_LABEL = {
   commented: 'a commenté',
 };
 
-export default function TaskDetailDrawer({ task, identity, onClose, onUpdated }) {
+export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave }) {
   const [tab, setTab] = useState('details');
   const [history, setHistory] = useState([]);
+  const [editingDesc, setEditingDesc] = useState(false);
+  const [descValue, setDescValue] = useState('');
+  const [uploading, setUploading] = useState(false);
+  const fileInputRef = useRef(null);
 
   useEffect(() => {
     if (!task) return;
+    setDescValue(task.description || '');
+    setEditingDesc(false);
     base44.entities.TaskHistory.filter({ task_id: task.id }, '-created_date', 50).then(setHistory);
   }, [task?.id]);
 
   if (!task) return null;
+
+  const saveDescription = async () => {
+    setEditingDesc(false);
+    if (descValue !== (task.description || '')) {
+      await onSave?.(task, { description: descValue }, { reason: 'updated' });
+    }
+  };
+
+  const handleUpload = async (e) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+    setUploading(true);
+    const { file_url } = await base44.integrations.Core.UploadFile({ file });
+    const next = [...(task.attachments || []), { name: file.name, url: file_url }];
+    await onSave?.(task, { attachments: next }, { reason: 'updated' });
+    setUploading(false);
+    e.target.value = '';
+  };
+
+  const removeAttachment = async (idx) => {
+    const next = (task.attachments || []).filter((_, i) => i !== idx);
+    await onSave?.(task, { attachments: next }, { reason: 'updated' });
+  };
 
   return (
     <AnimatePresence>
@@ -93,59 +127,176 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated })
           {/* Body */}
           <div className="flex-1 overflow-y-auto scrollbar-thin">
             {tab === 'details' && (
-              <div className="p-8 space-y-6">
-                <div className="grid grid-cols-2 gap-6">
-                  <Meta icon={Calendar} label="Période">
-                    {formatDateRange(task.start_date, task.due_date) || '—'}
-                  </Meta>
-                  <Meta icon={User} label="Responsable">
-                    {task.assignee_name || '—'}
-                  </Meta>
-                  <Meta icon={Clock} label="Statut">
-                    {STATUS_LABEL[task.status]}
-                  </Meta>
-                  <Meta icon={Tag} label="Priorité">
-                    <span className="capitalize">{task.priority}</span>
-                  </Meta>
+              <div className="p-8 space-y-8">
+                {/* Editable meta grid */}
+                <div className="grid grid-cols-2 gap-4">
+                  <DateEditor task={task} onSave={onSave}>
+                    <button className="text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+                        <Calendar className="w-3.5 h-3.5" /> Échéance
+                      </div>
+                      <div className="text-sm text-foreground">
+                        {formatDateRange(task.start_date, task.due_date) || (
+                          <span className="text-muted-foreground italic">Cliquer pour définir</span>
+                        )}
+                      </div>
+                    </button>
+                  </DateEditor>
+
+                  <AssigneeEditor task={task} onSave={onSave}>
+                    <button className="text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
+                      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+                        <User className="w-3.5 h-3.5" /> Responsable
+                      </div>
+                      <div className="text-sm text-foreground">
+                        {task.assignee_name ? (
+                          <div className="flex items-center gap-2">
+                            <span>{task.assignee_name}</span>
+                            {task.notify_assignee && task.assignee_email && (
+                              <span className="text-[10px] px-1.5 py-0.5 rounded-full bg-brand/15 text-brand font-medium">
+                                Notif activée
+                              </span>
+                            )}
+                          </div>
+                        ) : (
+                          <span className="text-muted-foreground italic">Cliquer pour assigner</span>
+                        )}
+                      </div>
+                    </button>
+                  </AssigneeEditor>
+
+                  <div className="p-3 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+                      <Clock className="w-3.5 h-3.5" /> Statut
+                    </div>
+                    <div className="text-sm text-foreground">{STATUS_LABEL[task.status]}</div>
+                  </div>
+
+                  <div className="p-3 rounded-lg border border-border">
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+                      <Tag className="w-3.5 h-3.5" /> Priorité
+                    </div>
+                    <div className="text-sm text-foreground capitalize">{task.priority}</div>
+                  </div>
                 </div>
 
-                {task.description && (
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
+                {/* Description */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="text-xs uppercase tracking-wider text-muted-foreground">
                       Description
                     </div>
+                    {!editingDesc && (
+                      <button
+                        onClick={() => setEditingDesc(true)}
+                        className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
+                      >
+                        <Edit3 className="w-3 h-3" /> Modifier
+                      </button>
+                    )}
+                  </div>
+                  {editingDesc ? (
+                    <div className="space-y-2">
+                      <Textarea
+                        value={descValue}
+                        onChange={(e) => setDescValue(e.target.value)}
+                        placeholder="Décrivez la tâche, le contexte, les attentes… (markdown supporté)"
+                        className="min-h-[160px]"
+                        autoFocus
+                      />
+                      <div className="flex gap-2 justify-end">
+                        <Button
+                          variant="ghost"
+                          size="sm"
+                          onClick={() => {
+                            setDescValue(task.description || '');
+                            setEditingDesc(false);
+                          }}
+                        >
+                          Annuler
+                        </Button>
+                        <Button size="sm" onClick={saveDescription}>
+                          Enregistrer
+                        </Button>
+                      </div>
+                    </div>
+                  ) : task.description ? (
                     <div className="prose prose-sm max-w-none text-foreground">
                       <ReactMarkdown>{task.description}</ReactMarkdown>
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <button
+                      onClick={() => setEditingDesc(true)}
+                      className="w-full text-sm text-muted-foreground italic text-left p-4 border border-dashed border-border rounded-lg hover:border-foreground/40 hover:text-foreground transition"
+                    >
+                      Aucune description. Cliquer pour en ajouter…
+                    </button>
+                  )}
+                </div>
 
-                {task.attachments?.length > 0 && (
-                  <div>
-                    <div className="text-xs uppercase tracking-wider text-muted-foreground mb-3">
-                      Pièces jointes
+                {/* Attachments */}
+                <div>
+                  <div className="flex items-center justify-between mb-3">
+                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground">
+                      <Paperclip className="w-3.5 h-3.5" /> Pièces jointes
+                      {task.attachments?.length > 0 && (
+                        <span className="font-mono">({task.attachments.length})</span>
+                      )}
                     </div>
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      disabled={uploading}
+                      className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1 disabled:opacity-50"
+                    >
+                      <Upload className="w-3 h-3" />
+                      {uploading ? 'Envoi…' : 'Ajouter'}
+                    </button>
+                    <input
+                      ref={fileInputRef}
+                      type="file"
+                      onChange={handleUpload}
+                      className="hidden"
+                    />
+                  </div>
+                  {task.attachments?.length > 0 ? (
                     <div className="space-y-2">
                       {task.attachments.map((a, i) => (
-                        <a
+                        <div
                           key={i}
-                          href={a.url}
-                          target="_blank"
-                          rel="noreferrer"
-                          className="block px-4 py-3 rounded-lg border border-border hover:bg-muted text-sm transition"
+                          className="group flex items-center gap-3 px-4 py-3 rounded-lg border border-border hover:bg-muted/50 transition"
                         >
-                          {a.name}
-                        </a>
+                          <FileText className="w-4 h-4 text-muted-foreground shrink-0" />
+                          <a
+                            href={a.url}
+                            target="_blank"
+                            rel="noreferrer"
+                            className="flex-1 text-sm text-foreground hover:underline truncate"
+                          >
+                            {a.name}
+                          </a>
+                          <button
+                            onClick={() => removeAttachment(i)}
+                            className="opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-destructive transition"
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
                       ))}
                     </div>
-                  </div>
-                )}
+                  ) : (
+                    <button
+                      onClick={() => fileInputRef.current?.click()}
+                      className="w-full text-sm text-muted-foreground italic p-4 border border-dashed border-border rounded-lg hover:border-foreground/40 hover:text-foreground transition flex items-center justify-center gap-2"
+                    >
+                      <Upload className="w-4 h-4" />
+                      Glisser un fichier ou cliquer pour téléverser
+                    </button>
+                  )}
+                </div>
               </div>
             )}
 
-            {tab === 'comments' && (
-              <TaskComments task={task} identity={identity} />
-            )}
+            {tab === 'comments' && <TaskComments task={task} identity={identity} />}
 
             {tab === 'history' && (
               <div className="p-8">
@@ -158,16 +309,22 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated })
                         <span className="absolute -left-1.5 top-1.5 w-3 h-3 rounded-full bg-background border-2 border-foreground" />
                         <div className="text-sm text-foreground">
                           <strong className="font-medium">{h.actor_name || 'Système'}</strong>{' '}
-                          <span className="text-muted-foreground">{ACTION_LABEL[h.action] || h.action}</span>
+                          <span className="text-muted-foreground">
+                            {ACTION_LABEL[h.action] || h.action}
+                          </span>
                           {h.note && <span className="text-muted-foreground"> — {h.note}</span>}
                           {h.old_value && h.new_value && (
                             <div className="mt-1 text-xs text-muted-foreground">
-                              <span className="line-through">{h.old_value}</span> → <span className="text-foreground">{h.new_value}</span>
+                              <span className="line-through">{h.old_value}</span> →{' '}
+                              <span className="text-foreground">{h.new_value}</span>
                             </div>
                           )}
                         </div>
                         <div className="text-xs text-muted-foreground mt-1">
-                          {formatDistanceToNow(new Date(h.created_date), { addSuffix: true, locale: fr })}
+                          {formatDistanceToNow(new Date(h.created_date), {
+                            addSuffix: true,
+                            locale: fr,
+                          })}
                         </div>
                       </li>
                     ))}
@@ -179,17 +336,5 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated })
         </motion.div>
       </motion.div>
     </AnimatePresence>
-  );
-}
-
-function Meta({ icon: Icon, label, children }) {
-  return (
-    <div>
-      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
-        <Icon className="w-3.5 h-3.5" />
-        {label}
-      </div>
-      <div className="text-sm text-foreground">{children}</div>
-    </div>
   );
 }

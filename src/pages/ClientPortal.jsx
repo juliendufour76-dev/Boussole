@@ -12,7 +12,8 @@ import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
 import AdminSection from '@/components/portal/AdminSection';
 import ResourcesSection from '@/components/portal/ResourcesSection';
 import FAQSection from '@/components/portal/FAQSection';
-import KeyDatesCalendar from '@/components/portal/KeyDatesCalendar';
+import KeyDatesTimeline from '@/components/portal/KeyDatesTimeline';
+import TaskFilters from '@/components/portal/TaskFilters';
 import ChatPanel from '@/components/portal/ChatPanel';
 
 export default function ClientPortal() {
@@ -25,6 +26,7 @@ export default function ClientPortal() {
   const [activeTask, setActiveTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState('overview');
+  const [assigneeFilter, setAssigneeFilter] = useState(null);
 
   const identity = getClientIdentity();
 
@@ -71,6 +73,56 @@ export default function ClientPortal() {
 
   const handleTaskUpdated = (updated) => {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
+  };
+
+  // Central save handler used by inline editors and the drawer.
+  // Persists changes, logs history, and triggers email notification when relevant.
+  const handleTaskSave = async (task, patch, { reason = 'updated' } = {}) => {
+    const updated = await base44.entities.Task.update(task.id, patch);
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+
+    // History entry
+    let note = '';
+    let oldVal = '';
+    let newVal = '';
+    if (reason === 'due_date_changed') {
+      note = 'Échéance modifiée';
+      oldVal = task.due_date || '—';
+      newVal = updated.due_date || '—';
+    } else if (reason === 'assigned') {
+      note = `Responsable : ${updated.assignee_name || 'non assigné'}`;
+      oldVal = task.assignee_name || '—';
+      newVal = updated.assignee_name || '—';
+    } else {
+      note = 'Tâche mise à jour';
+    }
+    base44.entities.TaskHistory.create({
+      task_id: task.id,
+      project_id: task.project_id,
+      action: reason,
+      actor_name: identity?.name || 'Client',
+      actor_type: 'client',
+      old_value: oldVal,
+      new_value: newVal,
+      note,
+    });
+
+    // Trigger notification (the function itself checks notify_assignee + email)
+    if (
+      updated.notify_assignee &&
+      updated.assignee_email &&
+      ['assigned', 'due_date_changed', 'updated'].includes(reason)
+    ) {
+      base44.functions
+        .invoke('notifyTaskAssignee', {
+          task_id: task.id,
+          reason,
+          actor_name: identity?.name || 'Client',
+        })
+        .catch(() => {});
+    }
+
+    return updated;
   };
 
   const handleAddTask = async ({ title, section: sectionName }) => {
@@ -236,22 +288,28 @@ export default function ClientPortal() {
           whileInView={{ opacity: 1 }}
           viewport={{ once: true }}
         >
-          <div className="mb-8">
+          <div className="mb-6">
             <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
-            <p className="text-muted-foreground mt-1">Suivez l'avancement et validez les étapes au fil de l'eau.</p>
+            <p className="text-muted-foreground mt-1 mb-5">Suivez l'avancement et validez les étapes au fil de l'eau.</p>
+            <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
           </div>
           <TaskList
-            tasks={tasks}
+            tasks={tasks.filter((t) => {
+              if (!assigneeFilter) return true;
+              if (assigneeFilter === '__unassigned__') return !t.assignee_name;
+              return t.assignee_name === assigneeFilter;
+            })}
             onToggle={handleToggleTask}
             onOpen={setActiveTask}
             onAdd={handleAddTask}
             onReorder={handleReorder}
+            onSave={handleTaskSave}
           />
         </motion.section>
 
         {/* Key dates */}
         <section id="section-dates">
-          <KeyDatesCalendar project={project} />
+          <KeyDatesTimeline project={project} />
         </section>
 
         {/* Admin + resources side by side on large screens */}
@@ -273,10 +331,11 @@ export default function ClientPortal() {
       </main>
 
       <TaskDetailDrawer
-        task={activeTask}
+        task={activeTask ? tasks.find((t) => t.id === activeTask.id) || activeTask : null}
         identity={identity}
         onClose={() => setActiveTask(null)}
         onUpdated={handleTaskUpdated}
+        onSave={handleTaskSave}
       />
 
       <ChatPanel projectId={project.id} identity={identity} />
