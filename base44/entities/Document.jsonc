@@ -1,0 +1,54 @@
+{
+  "name": "Document",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "title": {
+      "type": "string"
+    },
+    "category": {
+      "type": "string",
+      "enum": [
+        "quote",
+        "invoice",
+        "contract",
+        "brief",
+        "other"
+      ],
+      "default": "other",
+      "description": "Devis, facture, contrat..."
+    },
+    "file_url": {
+      "type": "string"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Montant si devis/facture"
+    },
+    "currency": {
+      "type": "string",
+      "default": "EUR"
+    },
+    "issue_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "pending",
+        "sent",
+        "signed",
+        "paid",
+        "overdue"
+      ],
+      "default": "sent"
+    }
+  },
+  "required": [
+    "project_id",
+    "title"
+  ]
+}

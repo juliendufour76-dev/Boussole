@@ -1,0 +1,46 @@
+// Helpers for the client portal (no-auth access via token)
+
+import { base44 } from '@/api/base44Client';
+
+export function getProjectTokenFromUrl() {
+  const params = new URLSearchParams(window.location.search);
+  return params.get('token');
+}
+
+export async function loadProjectByToken(token) {
+  if (!token) return null;
+  const projects = await base44.entities.Project.filter({ access_token: token });
+  return projects[0] || null;
+}
+
+export function getClientIdentity() {
+  // Lightweight identity stored in localStorage for the no-auth client portal
+  try {
+    const raw = localStorage.getItem('client_identity');
+    return raw ? JSON.parse(raw) : null;
+  } catch {
+    return null;
+  }
+}
+
+export function setClientIdentity(identity) {
+  localStorage.setItem('client_identity', JSON.stringify(identity));
+}
+
+export function formatDateRange(start, end) {
+  if (!start && !end) return '';
+  const opts = { day: 'numeric', month: 'short' };
+  if (start && end) {
+    return `${new Date(start).toLocaleDateString('fr-FR', opts)} → ${new Date(end).toLocaleDateString('fr-FR', opts)}`;
+  }
+  return new Date(end || start).toLocaleDateString('fr-FR', opts);
+}
+
+export function daysUntil(dateStr) {
+  if (!dateStr) return null;
+  const target = new Date(dateStr);
+  target.setHours(0, 0, 0, 0);
+  const today = new Date();
+  today.setHours(0, 0, 0, 0);
+  return Math.round((target - today) / (1000 * 60 * 60 * 24));
+}

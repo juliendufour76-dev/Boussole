@@ -1,0 +1,24 @@
+{
+  "name": "FAQ",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string",
+      "description": "Si vide, FAQ globale r\u00e9utilisable"
+    },
+    "question": {
+      "type": "string"
+    },
+    "answer": {
+      "type": "string"
+    },
+    "order": {
+      "type": "number",
+      "default": 0
+    }
+  },
+  "required": [
+    "question",
+    "answer"
+  ]
+}

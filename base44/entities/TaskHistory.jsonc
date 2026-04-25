@@ -1,0 +1,56 @@
+{
+  "name": "TaskHistory",
+  "type": "object",
+  "properties": {
+    "task_id": {
+      "type": "string"
+    },
+    "project_id": {
+      "type": "string"
+    },
+    "action": {
+      "type": "string",
+      "enum": [
+        "created",
+        "updated",
+        "status_changed",
+        "assigned",
+        "due_date_changed",
+        "completed",
+        "reopened",
+        "commented"
+      ]
+    },
+    "field": {
+      "type": "string",
+      "description": "Champ modifi\u00e9"
+    },
+    "old_value": {
+      "type": "string"
+    },
+    "new_value": {
+      "type": "string"
+    },
+    "actor_name": {
+      "type": "string",
+      "description": "Qui a fait l'action (nom affich\u00e9)"
+    },
+    "actor_type": {
+      "type": "string",
+      "enum": [
+        "client",
+        "agency",
+        "system"
+      ],
+      "default": "agency"
+    },
+    "note": {
+      "type": "string",
+      "description": "Description lisible de l'action"
+    }
+  },
+  "required": [
+    "task_id",
+    "action"
+  ]
+}

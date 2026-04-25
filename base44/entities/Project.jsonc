@@ -1,0 +1,87 @@
+{
+  "name": "Project",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nom du projet"
+    },
+    "client_name": {
+      "type": "string",
+      "description": "Nom du client"
+    },
+    "client_email": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "access_token": {
+      "type": "string",
+      "description": "Token unique pour l'acc\u00e8s client sans inscription"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "draft",
+        "active",
+        "on_hold",
+        "completed",
+        "archived"
+      ],
+      "default": "active"
+    },
+    "start_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date de lancement"
+    },
+    "delivery_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date de livraison finale"
+    },
+    "cover_image_url": {
+      "type": "string",
+      "description": "Image de couverture du projet"
+    },
+    "onboarding_video_url": {
+      "type": "string",
+      "description": "URL de la vid\u00e9o d'onboarding"
+    },
+    "color": {
+      "type": "string",
+      "description": "Couleur d'accent du projet (hex)",
+      "default": "#A8B5A0"
+    },
+    "key_dates": {
+      "type": "array",
+      "description": "Dates cl\u00e9s du projet \u00e0 mettre en \u00e9vidence",
+      "items": {
+        "type": "object",
+        "properties": {
+          "label": {
+            "type": "string"
+          },
+          "date": {
+            "type": "string",
+            "format": "date"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "launch",
+              "milestone",
+              "delivery",
+              "review"
+            ]
+          }
+        }
+      }
+    }
+  },
+  "required": [
+    "name",
+    "client_name"
+  ]
+}

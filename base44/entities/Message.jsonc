@@ -1,0 +1,67 @@
+{
+  "name": "Message",
+  "type": "object",
+  "properties": {
+    "project_id": {
+      "type": "string"
+    },
+    "task_id": {
+      "type": "string",
+      "description": "Si d\u00e9fini, c'est un commentaire de t\u00e2che. Sinon, message du chat global"
+    },
+    "scope": {
+      "type": "string",
+      "enum": [
+        "project",
+        "task"
+      ],
+      "default": "project"
+    },
+    "author_name": {
+      "type": "string"
+    },
+    "author_email": {
+      "type": "string"
+    },
+    "author_type": {
+      "type": "string",
+      "enum": [
+        "client",
+        "agency"
+      ],
+      "default": "client"
+    },
+    "author_avatar_url": {
+      "type": "string"
+    },
+    "content": {
+      "type": "string"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "read_by_client": {
+      "type": "boolean",
+      "default": false
+    },
+    "read_by_agency": {
+      "type": "boolean",
+      "default": false
+    }
+  },
+  "required": [
+    "project_id",
+    "content"
+  ]
+}
