@@ -7,7 +7,7 @@ import TaskRow from './TaskRow';
 import QuickAddTask from './QuickAddTask';
 import { cn } from '@/lib/utils';
 
-export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, onSave }) {
+export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, onSave, isAdmin, identity }) {
   const groups = useMemo(() => {
     const sorted = [...tasks].sort((a, b) => (a.order || 0) - (b.order || 0));
     return groupBy(sorted, (t) => t.section || 'Tâches');
@@ -17,13 +17,16 @@ export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, on
   const toggleCollapse = (s) => setCollapsed((c) => ({ ...c, [s]: !c[s] }));
 
   const handleDragEnd = (result) => {
+    if (!isAdmin) return;
     const { destination, source } = result;
     if (!destination) return;
     if (destination.droppableId === source.droppableId && destination.index === source.index) return;
     onReorder?.(result);
   };
 
-  if (!tasks.length && !onAdd) {
+  const canAdd = isAdmin && !!onAdd;
+
+  if (!tasks.length && !canAdd) {
     return (
       <div className="text-center py-16 text-muted-foreground">
         <p className="font-serif text-2xl text-foreground italic mb-2">Tout est calme.</p>
@@ -86,7 +89,7 @@ export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, on
                             )}
                           >
                             {items.map((t, i) => (
-                              <Draggable key={t.id} draggableId={t.id} index={i}>
+                              <Draggable key={t.id} draggableId={t.id} index={i} isDragDisabled={!isAdmin}>
                                 {(prov, snap) => (
                                   <div
                                     ref={prov.innerRef}
@@ -96,20 +99,22 @@ export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, on
                                       snap.isDragging && 'shadow-lg bg-card ring-1 ring-border rounded-md'
                                     )}
                                   >
-                                    <span
-                                      {...prov.dragHandleProps}
-                                      className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
-                                      aria-label="Réordonner"
-                                    >
-                                      <GripVertical className="w-4 h-4" />
-                                    </span>
-                                    <TaskRow task={t} onToggle={onToggle} onOpen={onOpen} onSave={onSave} />
+                                    {isAdmin && (
+                                      <span
+                                        {...prov.dragHandleProps}
+                                        className="absolute left-1 top-1/2 -translate-y-1/2 opacity-0 group-hover/row:opacity-100 transition-opacity cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground z-10"
+                                        aria-label="Réordonner"
+                                      >
+                                        <GripVertical className="w-4 h-4" />
+                                      </span>
+                                    )}
+                                    <TaskRow task={t} onToggle={onToggle} onOpen={onOpen} onSave={onSave} isAdmin={isAdmin} identity={identity} />
                                   </div>
                                 )}
                               </Draggable>
                             ))}
                             {provided.placeholder}
-                            {onAdd && <QuickAddTask section={section} onAdd={onAdd} />}
+                            {canAdd && <QuickAddTask section={section} onAdd={onAdd} />}
                           </div>
                         )}
                       </Droppable>
@@ -122,7 +127,7 @@ export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, on
         })}
 
         {/* Add a brand-new section */}
-        {onAdd && (
+        {canAdd && (
           <NewSectionAdder
             onAdd={(name) => onAdd({ title: 'Nouvelle tâche', section: name, autoCreateSection: true })}
           />

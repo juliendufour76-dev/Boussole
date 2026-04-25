@@ -8,8 +8,10 @@ import { Bell, BellOff } from 'lucide-react';
 import { fr } from 'date-fns/locale';
 
 // Inline editor for due date — popover with calendar
-export function DateEditor({ task, onSave, children }) {
+export function DateEditor({ task, onSave, children, canEdit = true }) {
   const [open, setOpen] = useState(false);
+
+  if (!canEdit) return <>{children}</>;
 
   const handleSelect = async (date) => {
     if (!date) return;
@@ -52,11 +54,13 @@ export function DateEditor({ task, onSave, children }) {
 }
 
 // Inline editor for assignee — popover with name + email + notif checkbox
-export function AssigneeEditor({ task, onSave, children }) {
+export function AssigneeEditor({ task, onSave, children, canEdit = true }) {
   const [open, setOpen] = useState(false);
   const [name, setName] = useState(task.assignee_name || '');
   const [email, setEmail] = useState(task.assignee_email || '');
   const [notify, setNotify] = useState(!!task.notify_assignee);
+
+  if (!canEdit) return <>{children}</>;
 
   const handleSave = async () => {
     setOpen(false);

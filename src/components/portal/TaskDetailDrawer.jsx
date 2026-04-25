@@ -11,6 +11,8 @@ import { formatDateRange } from '@/lib/clientPortal';
 import ReactMarkdown from 'react-markdown';
 import TaskComments from './TaskComments';
 import { DateEditor, AssigneeEditor } from './TaskInlineEditor';
+import { PriorityEditor, PriorityChip } from './PriorityEditor';
+import InlineEditableText from './InlineEditableText';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
 
@@ -32,7 +34,7 @@ const ACTION_LABEL = {
   commented: 'a commenté',
 };
 
-export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave }) {
+export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave, isAdmin = false }) {
   const [tab, setTab] = useState('details');
   const [history, setHistory] = useState([]);
   const [editingDesc, setEditingDesc] = useState(false);
@@ -92,10 +94,25 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
           {/* Header */}
           <div className="flex items-start justify-between px-8 py-6 border-b border-border">
             <div className="flex-1 pr-4">
-              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2">
-                {task.section || 'Tâche'} · {STATUS_LABEL[task.status]}
+              <div className="text-xs uppercase tracking-wider text-muted-foreground mb-2 flex items-center gap-2">
+                <span>{task.section || 'Tâche'} · {STATUS_LABEL[task.status]}</span>
+                <PriorityChip priority={task.priority || 'medium'} size="sm" />
               </div>
-              <h2 className="font-serif text-3xl font-light leading-tight">{task.title}</h2>
+              {isAdmin ? (
+                <InlineEditableText
+                  as="h2"
+                  value={task.title}
+                  onSave={async (v) => {
+                    if (v) await onSave?.(task, { title: v }, { reason: 'updated' });
+                  }}
+                  className="font-serif text-3xl font-light leading-tight"
+                  inputClassName="font-serif text-3xl font-light leading-tight w-full"
+                  placeholder="Titre de la tâche"
+                  showEditIcon={false}
+                />
+              ) : (
+                <h2 className="font-serif text-3xl font-light leading-tight">{task.title}</h2>
+              )}
             </div>
             <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition">
               <X className="w-5 h-5" />
@@ -130,21 +147,29 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
               <div className="p-8 space-y-8">
                 {/* Editable meta grid */}
                 <div className="grid grid-cols-2 gap-4">
-                  <DateEditor task={task} onSave={onSave}>
-                    <button className="text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
+                  <DateEditor task={task} onSave={onSave} canEdit={isAdmin}>
+                    <button
+                      disabled={!isAdmin}
+                      className="text-left p-3 rounded-lg border border-border enabled:hover:bg-muted/50 transition-colors disabled:cursor-default"
+                    >
                       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
                         <Calendar className="w-3.5 h-3.5" /> Échéance
                       </div>
                       <div className="text-sm text-foreground">
                         {formatDateRange(task.start_date, task.due_date) || (
-                          <span className="text-muted-foreground italic">Cliquer pour définir</span>
+                          <span className="text-muted-foreground italic">
+                            {isAdmin ? 'Cliquer pour définir' : 'Non définie'}
+                          </span>
                         )}
                       </div>
                     </button>
                   </DateEditor>
 
-                  <AssigneeEditor task={task} onSave={onSave}>
-                    <button className="text-left p-3 rounded-lg border border-border hover:bg-muted/50 transition-colors">
+                  <AssigneeEditor task={task} onSave={onSave} canEdit={isAdmin}>
+                    <button
+                      disabled={!isAdmin}
+                      className="text-left p-3 rounded-lg border border-border enabled:hover:bg-muted/50 transition-colors disabled:cursor-default"
+                    >
                       <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
                         <User className="w-3.5 h-3.5" /> Responsable
                       </div>
@@ -159,7 +184,9 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                             )}
                           </div>
                         ) : (
-                          <span className="text-muted-foreground italic">Cliquer pour assigner</span>
+                          <span className="text-muted-foreground italic">
+                            {isAdmin ? 'Cliquer pour assigner' : 'Non assignée'}
+                          </span>
                         )}
                       </div>
                     </button>
@@ -172,12 +199,17 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                     <div className="text-sm text-foreground">{STATUS_LABEL[task.status]}</div>
                   </div>
 
-                  <div className="p-3 rounded-lg border border-border">
-                    <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
-                      <Tag className="w-3.5 h-3.5" /> Priorité
-                    </div>
-                    <div className="text-sm text-foreground capitalize">{task.priority}</div>
-                  </div>
+                  <PriorityEditor task={task} onSave={onSave} canEdit={isAdmin}>
+                    <button
+                      disabled={!isAdmin}
+                      className="text-left p-3 rounded-lg border border-border enabled:hover:bg-muted/50 transition-colors disabled:cursor-default w-full"
+                    >
+                      <div className="flex items-center gap-2 text-xs uppercase tracking-wider text-muted-foreground mb-1.5">
+                        <Tag className="w-3.5 h-3.5" /> Priorité
+                      </div>
+                      <PriorityChip priority={task.priority || 'medium'} size="sm" />
+                    </button>
+                  </PriorityEditor>
                 </div>
 
                 {/* Description */}
@@ -186,7 +218,7 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                     <div className="text-xs uppercase tracking-wider text-muted-foreground">
                       Description
                     </div>
-                    {!editingDesc && (
+                    {!editingDesc && isAdmin && (
                       <button
                         onClick={() => setEditingDesc(true)}
                         className="text-xs text-muted-foreground hover:text-foreground flex items-center gap-1"
@@ -195,7 +227,7 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                       </button>
                     )}
                   </div>
-                  {editingDesc ? (
+                  {editingDesc && isAdmin ? (
                     <div className="space-y-2">
                       <Textarea
                         value={descValue}
@@ -224,13 +256,15 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                     <div className="prose prose-sm max-w-none text-foreground">
                       <ReactMarkdown>{task.description}</ReactMarkdown>
                     </div>
-                  ) : (
+                  ) : isAdmin ? (
                     <button
                       onClick={() => setEditingDesc(true)}
                       className="w-full text-sm text-muted-foreground italic text-left p-4 border border-dashed border-border rounded-lg hover:border-foreground/40 hover:text-foreground transition"
                     >
                       Aucune description. Cliquer pour en ajouter…
                     </button>
+                  ) : (
+                    <p className="text-sm text-muted-foreground italic">Aucune description.</p>
                   )}
                 </div>
 

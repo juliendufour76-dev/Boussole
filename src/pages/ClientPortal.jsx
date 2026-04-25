@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
+import { isAdminUnlocked } from '@/lib/permissions';
 
 import PortalHeader from '@/components/portal/PortalHeader';
 import OnboardingVideo from '@/components/portal/OnboardingVideo';
@@ -12,9 +13,10 @@ import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
 import AdminSection from '@/components/portal/AdminSection';
 import ResourcesSection from '@/components/portal/ResourcesSection';
 import FAQSection from '@/components/portal/FAQSection';
-import KeyDatesTimeline from '@/components/portal/KeyDatesTimeline';
+import KeyDatesView from '@/components/portal/KeyDatesView';
 import TaskFilters from '@/components/portal/TaskFilters';
 import ChatPanel from '@/components/portal/ChatPanel';
+import PermissionsPanel from '@/components/portal/PermissionsPanel';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
@@ -27,6 +29,7 @@ export default function ClientPortal() {
   const [loading, setLoading] = useState(true);
   const [section, setSection] = useState('overview');
   const [assigneeFilter, setAssigneeFilter] = useState(null);
+  const [isAdmin, setIsAdmin] = useState(() => isAdminUnlocked());
 
   const identity = getClientIdentity();
 
@@ -52,6 +55,11 @@ export default function ClientPortal() {
     init();
   }, []);
 
+  const handleProjectSave = async (patch) => {
+    const updated = await base44.entities.Project.update(project.id, patch);
+    setProject(updated);
+  };
+
   const handleToggleTask = async (task) => {
     const newStatus = task.status === 'done' ? 'todo' : 'done';
     const updated = await base44.entities.Task.update(task.id, {
@@ -63,7 +71,7 @@ export default function ClientPortal() {
       task_id: task.id,
       project_id: task.project_id,
       action: newStatus === 'done' ? 'completed' : 'reopened',
-      actor_name: identity?.name || 'Client',
+      actor_name: identity?.name || (isAdmin ? 'Admin' : 'Client'),
       actor_type: 'client',
       old_value: task.status,
       new_value: newStatus,
@@ -75,13 +83,10 @@ export default function ClientPortal() {
     setTasks((prev) => prev.map((t) => (t.id === updated.id ? updated : t)));
   };
 
-  // Central save handler used by inline editors and the drawer.
-  // Persists changes, logs history, and triggers email notification when relevant.
   const handleTaskSave = async (task, patch, { reason = 'updated' } = {}) => {
     const updated = await base44.entities.Task.update(task.id, patch);
     setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
 
-    // History entry
     let note = '';
     let oldVal = '';
     let newVal = '';
@@ -100,14 +105,13 @@ export default function ClientPortal() {
       task_id: task.id,
       project_id: task.project_id,
       action: reason,
-      actor_name: identity?.name || 'Client',
+      actor_name: identity?.name || (isAdmin ? 'Admin' : 'Client'),
       actor_type: 'client',
       old_value: oldVal,
       new_value: newVal,
       note,
     });
 
-    // Trigger notification (the function itself checks notify_assignee + email)
     if (
       updated.notify_assignee &&
       updated.assignee_email &&
@@ -117,11 +121,10 @@ export default function ClientPortal() {
         .invoke('notifyTaskAssignee', {
           task_id: task.id,
           reason,
-          actor_name: identity?.name || 'Client',
+          actor_name: identity?.name || 'Admin',
         })
         .catch(() => {});
     }
-
     return updated;
   };
 
@@ -143,7 +146,7 @@ export default function ClientPortal() {
       task_id: created.id,
       project_id: project.id,
       action: 'created',
-      actor_name: identity?.name || 'Client',
+      actor_name: identity?.name || 'Admin',
       actor_type: 'client',
       note: `Tâche ajoutée dans « ${sectionName} »`,
     });
@@ -153,13 +156,11 @@ export default function ClientPortal() {
     const sourceSection = source.droppableId;
     const destSection = destination.droppableId;
 
-    // Optimistic update
     setTasks((prev) => {
       const next = [...prev];
       const moved = next.find((t) => t.id === draggableId);
       if (!moved) return prev;
 
-      // Build per-section ordered arrays based on current state
       const bySection = {};
       next.forEach((t) => {
         const s = t.section || 'Tâches';
@@ -170,16 +171,13 @@ export default function ClientPortal() {
         bySection[s].sort((a, b) => (a.order || 0) - (b.order || 0))
       );
 
-      // Remove from source
       bySection[sourceSection] = (bySection[sourceSection] || []).filter(
         (t) => t.id !== draggableId
       );
-      // Insert in destination
       const dest = bySection[destSection] || [];
       dest.splice(destination.index, 0, { ...moved, section: destSection });
       bySection[destSection] = dest;
 
-      // Reassign order numbers
       const updated = [];
       Object.entries(bySection).forEach(([s, arr]) => {
         arr.forEach((t, i) => updated.push({ ...t, section: s, order: i + 1 }));
@@ -187,12 +185,9 @@ export default function ClientPortal() {
       return updated;
     });
 
-    // Persist: only update entries whose section/order actually changed
     const moved = tasks.find((t) => t.id === draggableId);
-    if (moved && (sourceSection !== destSection || true)) {
-      // Update all tasks in affected sections to keep order coherent
+    if (moved) {
       const affectedSections = new Set([sourceSection, destSection]);
-      // Recompute from latest snapshot after setTasks settles via microtask
       Promise.resolve().then(async () => {
         const snapshot = await new Promise((resolve) => {
           setTasks((cur) => {
@@ -221,9 +216,10 @@ export default function ClientPortal() {
   if (!project) return null;
 
   const navItems = [
-    { id: 'overview', label: 'Vue d\'ensemble' },
+    { id: 'overview', label: "Vue d'ensemble" },
     { id: 'tasks', label: 'Tâches', count: tasks.length },
     { id: 'admin', label: 'Administratif', count: documents.length },
+    { id: 'permissions', label: 'Permissions' },
     { id: 'resources', label: 'Ressources', count: resources.length },
     { id: 'faq', label: 'FAQ', count: faqs.length },
   ];
@@ -242,14 +238,21 @@ export default function ClientPortal() {
               <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Projet</div>
               <div className="font-serif text-lg leading-tight truncate">{project.name}</div>
             </div>
+            {isAdmin && (
+              <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-foreground text-background font-medium">
+                Admin
+              </span>
+            )}
           </div>
-          <nav className="hidden md:flex gap-1">
+          <nav className="hidden md:flex gap-1 flex-wrap justify-end">
             {navItems.map((item) => (
               <button
                 key={item.id}
                 onClick={() => {
                   setSection(item.id);
-                  document.getElementById(`section-${item.id}`)?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                  document
+                    .getElementById(`section-${item.id}`)
+                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
                 }}
                 className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
                   section === item.id
@@ -270,7 +273,12 @@ export default function ClientPortal() {
       <main className="max-w-6xl mx-auto px-6 py-10 space-y-16">
         {/* Hero */}
         <section id="section-overview">
-          <PortalHeader project={project} identity={identity} />
+          <PortalHeader
+            project={project}
+            identity={identity}
+            isAdmin={isAdmin}
+            onProjectSave={handleProjectSave}
+          />
         </section>
 
         {/* Onboarding + progress */}
@@ -290,7 +298,11 @@ export default function ClientPortal() {
         >
           <div className="mb-6">
             <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
-            <p className="text-muted-foreground mt-1 mb-5">Suivez l'avancement et validez les étapes au fil de l'eau.</p>
+            <p className="text-muted-foreground mt-1 mb-5">
+              {isAdmin
+                ? "Suivez l'avancement et validez les étapes au fil de l'eau."
+                : 'Vous pouvez valider les tâches qui vous sont assignées, commenter et joindre des fichiers.'}
+            </p>
             <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
           </div>
           <TaskList
@@ -304,20 +316,44 @@ export default function ClientPortal() {
             onAdd={handleAddTask}
             onReorder={handleReorder}
             onSave={handleTaskSave}
+            isAdmin={isAdmin}
+            identity={identity}
           />
         </motion.section>
 
         {/* Key dates */}
         <section id="section-dates">
-          <KeyDatesTimeline project={project} />
+          <KeyDatesView
+            project={project}
+            tasks={tasks}
+            assigneeFilter={assigneeFilter}
+            onOpenTask={setActiveTask}
+          />
         </section>
 
-        {/* Admin + resources side by side on large screens */}
-        <section id="section-admin" className="grid lg:grid-cols-2 gap-10">
-          <AdminSection documents={documents} />
-          <div id="section-resources">
-            <ResourcesSection resources={resources} />
-          </div>
+        {/* Admin */}
+        <section id="section-admin">
+          <AdminSection
+            documents={documents}
+            projectId={project.id}
+            isAdmin={isAdmin}
+            onChange={setDocuments}
+          />
+        </section>
+
+        {/* Permissions */}
+        <section id="section-permissions">
+          <PermissionsPanel
+            tasks={tasks}
+            isAdmin={isAdmin}
+            identity={identity}
+            onAdminChange={setIsAdmin}
+          />
+        </section>
+
+        {/* Resources */}
+        <section id="section-resources">
+          <ResourcesSection resources={resources} />
         </section>
 
         {/* FAQ */}
@@ -336,6 +372,7 @@ export default function ClientPortal() {
         onClose={() => setActiveTask(null)}
         onUpdated={handleTaskUpdated}
         onSave={handleTaskSave}
+        isAdmin={isAdmin}
       />
 
       <ChatPanel projectId={project.id} identity={identity} />

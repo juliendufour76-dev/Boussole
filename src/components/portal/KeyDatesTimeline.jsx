@@ -1,6 +1,8 @@
 import React, { useMemo, useRef, useEffect } from 'react';
 import { Rocket, Flag, PackageCheck, Eye, MapPin } from 'lucide-react';
 import { motion } from 'framer-motion';
+import { PRIORITY_META } from './PriorityEditor';
+import { cn } from '@/lib/utils';
 
 const TYPE_META = {
   launch: { icon: Rocket, label: 'Lancement', color: 'hsl(var(--brand))' },
@@ -11,7 +13,7 @@ const TYPE_META = {
 
 const MS_PER_DAY = 1000 * 60 * 60 * 24;
 
-export default function KeyDatesTimeline({ project }) {
+export default function KeyDatesTimeline({ project, tasks = [], onOpenTask }) {
   const scrollRef = useRef(null);
 
   const { items, start, end, totalDays, todayPos, todayInside } = useMemo(() => {
@@ -26,8 +28,11 @@ export default function KeyDatesTimeline({ project }) {
       return { items: [], start: null, end: null, totalDays: 0, todayPos: 0, todayInside: false };
     }
     list.sort((a, b) => new Date(a.date) - new Date(b.date));
-    const startDate = new Date(list[0].date);
-    const endDate = new Date(list[list.length - 1].date);
+    // Include task dates in the range so they always fit on the timeline
+    const taskDates = tasks.filter((t) => t.due_date).map((t) => new Date(t.due_date));
+    const allDates = [...list.map((d) => new Date(d.date)), ...taskDates];
+    const startDate = new Date(Math.min(...allDates.map((d) => d.getTime())));
+    const endDate = new Date(Math.max(...allDates.map((d) => d.getTime())));
     // Padding visuel : +/- 4 jours
     startDate.setDate(startDate.getDate() - 4);
     endDate.setDate(endDate.getDate() + 4);
@@ -48,7 +53,23 @@ export default function KeyDatesTimeline({ project }) {
       todayPos: (todayDelta / total) * 100,
       todayInside: inside,
     };
-  }, [project]);
+  }, [project, tasks]);
+
+  // Position filtered tasks on the same timeline scale
+  const taskPoints = useMemo(() => {
+    if (!start || !totalDays) return [];
+    return tasks
+      .filter((t) => t.due_date)
+      .map((t) => {
+        const d = new Date(t.due_date);
+        return {
+          task: t,
+          dateObj: d,
+          pos: ((d - start) / MS_PER_DAY / totalDays) * 100,
+        };
+      })
+      .sort((a, b) => a.dateObj - b.dateObj);
+  }, [tasks, start, totalDays]);
 
   // Auto-scroll to today on mount
   useEffect(() => {
@@ -83,14 +104,12 @@ export default function KeyDatesTimeline({ project }) {
 
   return (
     <div>
-      <div className="flex items-baseline justify-between mb-1">
-        <h2 className="font-serif text-2xl text-foreground">Dates clés</h2>
+      <div className="flex items-baseline justify-end mb-2">
         <div className="text-xs font-mono text-muted-foreground">
           {start?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })} →{' '}
           {end?.toLocaleDateString('fr-FR', { day: 'numeric', month: 'short' })}
         </div>
       </div>
-      <p className="text-sm text-muted-foreground mb-5">Frise chronologique du projet.</p>
 
       <div className="bg-card border border-border rounded-2xl p-6 md:p-8">
         <div ref={scrollRef} className="overflow-x-auto scrollbar-thin">
@@ -140,6 +159,38 @@ export default function KeyDatesTimeline({ project }) {
                   <div className="w-px h-20 bg-foreground/30 mt-1" />
                 </div>
               </motion.div>
+            )}
+
+            {/* Tasks lane (filtered) */}
+            {taskPoints.length > 0 && (
+              <div className="relative h-8 mt-3 mb-1">
+                <div className="absolute inset-x-0 top-1/2 h-px bg-border" />
+                {taskPoints.map((tp, i) => {
+                  const meta = PRIORITY_META[tp.task.priority || 'medium'];
+                  const isDone = tp.task.status === 'done';
+                  return (
+                    <motion.button
+                      key={tp.task.id}
+                      initial={{ opacity: 0, scale: 0.5 }}
+                      animate={{ opacity: 1, scale: 1 }}
+                      transition={{ delay: 0.05 + i * 0.02 }}
+                      onClick={() => onOpenTask?.(tp.task)}
+                      className={cn(
+                        'absolute -translate-x-1/2 top-1/2 -translate-y-1/2 group/tp',
+                        'w-4 h-4 rounded-full ring-2 ring-card hover:ring-foreground/40 transition-all hover:scale-125',
+                        meta.dot,
+                        isDone && 'opacity-40'
+                      )}
+                      style={{ left: `${tp.pos}%` }}
+                      title={`${tp.task.title} — ${tp.dateObj.toLocaleDateString('fr-FR')}`}
+                    >
+                      <span className="absolute left-1/2 -translate-x-1/2 -top-7 px-1.5 py-0.5 rounded bg-foreground text-background text-[10px] whitespace-nowrap opacity-0 group-hover/tp:opacity-100 transition-opacity pointer-events-none max-w-[160px] truncate">
+                        {tp.task.title}
+                      </span>
+                    </motion.button>
+                  );
+                })}
+              </div>
             )}
 
             {/* Milestones */}
@@ -214,6 +265,20 @@ export default function KeyDatesTimeline({ project }) {
               </div>
             );
           })}
+          {taskPoints.length > 0 && (
+            <>
+              <span className="w-px bg-border mx-1" />
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-emerald-500" /> Faible
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-amber-500" /> Moyenne
+              </div>
+              <div className="flex items-center gap-1.5">
+                <span className="w-2 h-2 rounded-full bg-red-500" /> Forte
+              </div>
+            </>
+          )}
         </div>
       </div>
     </div>

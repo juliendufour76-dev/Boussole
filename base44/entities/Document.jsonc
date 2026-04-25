@@ -20,6 +20,10 @@
       "default": "other",
       "description": "Devis, facture, contrat..."
     },
+    "custom_category": {
+      "type": "string",
+      "description": "Libell\u00e9 libre quand category = 'other' (ex. NDA, Cahier des charges)"
+    },
     "file_url": {
       "type": "string"
     },
