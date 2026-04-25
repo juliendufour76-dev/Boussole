@@ -5,18 +5,12 @@ import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
 import { isAdminUnlocked } from '@/lib/permissions';
 
-import PortalHeader from '@/components/portal/PortalHeader';
-import OnboardingVideo from '@/components/portal/OnboardingVideo';
-import ProgressOverview from '@/components/portal/ProgressOverview';
 import TaskList from '@/components/portal/TaskList';
 import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
-import AdminSection from '@/components/portal/AdminSection';
-import ResourcesSection from '@/components/portal/ResourcesSection';
-import FAQSection from '@/components/portal/FAQSection';
-import KeyDatesView from '@/components/portal/KeyDatesView';
 import TaskFilters from '@/components/portal/TaskFilters';
 import ChatPanel from '@/components/portal/ChatPanel';
 import PermissionsPanel from '@/components/portal/PermissionsPanel';
+import BentoSidebar from '@/components/portal/BentoSidebar';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
@@ -27,9 +21,9 @@ export default function ClientPortal() {
   const [faqs, setFaqs] = useState([]);
   const [activeTask, setActiveTask] = useState(null);
   const [loading, setLoading] = useState(true);
-  const [section, setSection] = useState('overview');
   const [assigneeFilter, setAssigneeFilter] = useState(null);
   const [isAdmin, setIsAdmin] = useState(() => isAdminUnlocked());
+  const [showPermissions, setShowPermissions] = useState(false);
 
   const identity = getClientIdentity();
 
@@ -215,28 +209,27 @@ export default function ClientPortal() {
 
   if (!project) return null;
 
-  const navItems = [
-    { id: 'overview', label: "Vue d'ensemble" },
-    { id: 'tasks', label: 'Tâches', count: tasks.length },
-    { id: 'admin', label: 'Administratif', count: documents.length },
-    { id: 'permissions', label: 'Permissions' },
-    { id: 'resources', label: 'Ressources', count: resources.length },
-    { id: 'faq', label: 'FAQ', count: faqs.length },
-  ];
+  const filteredTasks = tasks.filter((t) => {
+    if (!assigneeFilter) return true;
+    if (assigneeFilter === '__unassigned__') return !t.assignee_name;
+    return t.assignee_name === assigneeFilter;
+  });
 
   return (
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur border-b border-border">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+        <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-2.5 h-2.5 rounded-full shrink-0"
               style={{ background: project.color || 'hsl(var(--brand))' }}
             />
             <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">Projet</div>
-              <div className="font-serif text-lg leading-tight truncate">{project.name}</div>
+              <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
+                Espace projet
+              </div>
+              <div className="font-serif text-base leading-tight truncate">{project.name}</div>
             </div>
             {isAdmin && (
               <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-foreground text-background font-medium">
@@ -244,126 +237,74 @@ export default function ClientPortal() {
               </span>
             )}
           </div>
-          <nav className="hidden md:flex gap-1 flex-wrap justify-end">
-            {navItems.map((item) => (
-              <button
-                key={item.id}
-                onClick={() => {
-                  setSection(item.id);
-                  document
-                    .getElementById(`section-${item.id}`)
-                    ?.scrollIntoView({ behavior: 'smooth', block: 'start' });
-                }}
-                className={`px-3 py-1.5 rounded-full text-sm transition-colors ${
-                  section === item.id
-                    ? 'bg-foreground text-background'
-                    : 'text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {item.label}
-                {item.count !== undefined && item.count > 0 && (
-                  <span className="ml-1.5 text-[10px] opacity-70 font-mono">{item.count}</span>
-                )}
-              </button>
-            ))}
-          </nav>
+          <button
+            onClick={() => setShowPermissions((s) => !s)}
+            className="text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
+          >
+            {isAdmin ? 'Permissions' : 'Mode admin'}
+          </button>
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-10 space-y-16">
-        {/* Hero */}
-        <section id="section-overview">
-          <PortalHeader
-            project={project}
-            identity={identity}
-            isAdmin={isAdmin}
-            onProjectSave={handleProjectSave}
-          />
-        </section>
+      <main className="max-w-[1400px] mx-auto px-6 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
+          {/* LEFT — Tasks */}
+          <motion.section
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.4 }}
+            className="min-w-0"
+          >
+            <div className="mb-5">
+              <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
+              <p className="text-muted-foreground mt-1 mb-4 text-sm">
+                {isAdmin
+                  ? "Suivez l'avancement et validez les étapes au fil de l'eau."
+                  : 'Vous pouvez valider les tâches qui vous sont assignées, commenter et joindre des fichiers.'}
+              </p>
+              <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
+            </div>
 
-        {/* Onboarding + progress */}
-        <section className="grid md:grid-cols-2 gap-6">
-          {project.onboarding_video_url && <OnboardingVideo url={project.onboarding_video_url} />}
-          <div className={project.onboarding_video_url ? '' : 'md:col-span-2'}>
-            <ProgressOverview tasks={tasks} />
+            <TaskList
+              tasks={filteredTasks}
+              onToggle={handleToggleTask}
+              onOpen={setActiveTask}
+              onAdd={handleAddTask}
+              onReorder={handleReorder}
+              onSave={handleTaskSave}
+              isAdmin={isAdmin}
+              identity={identity}
+            />
+
+            {showPermissions && (
+              <div className="mt-10">
+                <PermissionsPanel
+                  tasks={tasks}
+                  isAdmin={isAdmin}
+                  identity={identity}
+                  onAdminChange={setIsAdmin}
+                />
+              </div>
+            )}
+          </motion.section>
+
+          {/* RIGHT — Bento sidebar (sticky) */}
+          <div className="lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
+            <BentoSidebar
+              project={project}
+              identity={identity}
+              isAdmin={isAdmin}
+              tasks={tasks}
+              documents={documents}
+              resources={resources}
+              faqs={faqs}
+              assigneeFilter={assigneeFilter}
+              onProjectSave={handleProjectSave}
+              onDocumentsChange={setDocuments}
+              onOpenTask={setActiveTask}
+            />
           </div>
-        </section>
-
-        {/* Tasks */}
-        <motion.section
-          id="section-tasks"
-          initial={{ opacity: 0 }}
-          whileInView={{ opacity: 1 }}
-          viewport={{ once: true }}
-        >
-          <div className="mb-6">
-            <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
-            <p className="text-muted-foreground mt-1 mb-5">
-              {isAdmin
-                ? "Suivez l'avancement et validez les étapes au fil de l'eau."
-                : 'Vous pouvez valider les tâches qui vous sont assignées, commenter et joindre des fichiers.'}
-            </p>
-            <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
-          </div>
-          <TaskList
-            tasks={tasks.filter((t) => {
-              if (!assigneeFilter) return true;
-              if (assigneeFilter === '__unassigned__') return !t.assignee_name;
-              return t.assignee_name === assigneeFilter;
-            })}
-            onToggle={handleToggleTask}
-            onOpen={setActiveTask}
-            onAdd={handleAddTask}
-            onReorder={handleReorder}
-            onSave={handleTaskSave}
-            isAdmin={isAdmin}
-            identity={identity}
-          />
-        </motion.section>
-
-        {/* Key dates */}
-        <section id="section-dates">
-          <KeyDatesView
-            project={project}
-            tasks={tasks}
-            assigneeFilter={assigneeFilter}
-            onOpenTask={setActiveTask}
-          />
-        </section>
-
-        {/* Admin */}
-        <section id="section-admin">
-          <AdminSection
-            documents={documents}
-            projectId={project.id}
-            isAdmin={isAdmin}
-            onChange={setDocuments}
-          />
-        </section>
-
-        {/* Permissions */}
-        <section id="section-permissions">
-          <PermissionsPanel
-            tasks={tasks}
-            isAdmin={isAdmin}
-            identity={identity}
-            onAdminChange={setIsAdmin}
-          />
-        </section>
-
-        {/* Resources */}
-        <section id="section-resources">
-          <ResourcesSection resources={resources} />
-        </section>
-
-        {/* FAQ */}
-        <section id="section-faq">
-          <FAQSection faqs={faqs} />
-        </section>
-
-        <footer className="pt-10 pb-20 text-center text-xs text-muted-foreground">
-          <p>Espace client sécurisé · Aucun compte requis</p>
-        </footer>
+        </div>
       </main>
 
       <TaskDetailDrawer
