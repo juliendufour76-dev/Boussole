@@ -2,14 +2,27 @@
 
 import { base44 } from '@/api/base44Client';
 
+// Normalise un domaine saisi par l'utilisateur :
+// "https://Www.PumpUp.fr/" -> "pumpup.fr"
+export function normalizeDomain(input = '') {
+  return String(input || '')
+    .trim()
+    .toLowerCase()
+    .replace(/^https?:\/\//, '')
+    .replace(/^www\./, '')
+    .replace(/\/.*$/, '');
+}
+
 export function getProjectTokenFromUrl() {
   const params = new URLSearchParams(window.location.search);
-  return params.get('token');
+  const raw = params.get('token') || params.get('domain');
+  return raw ? normalizeDomain(raw) : null;
 }
 
 export async function loadProjectByToken(token) {
   if (!token) return null;
-  const projects = await base44.entities.Project.filter({ access_token: token });
+  const normalized = normalizeDomain(token);
+  const projects = await base44.entities.Project.filter({ access_token: normalized });
   return projects[0] || null;
 }
 

@@ -3,13 +3,13 @@ import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles } from 'lucide-react';
+import { ArrowRight, Sparkles, Globe } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { setClientIdentity } from '@/lib/clientPortal';
+import { setClientIdentity, normalizeDomain } from '@/lib/clientPortal';
 
 export default function ClientAccess() {
   const navigate = useNavigate();
-  const [token, setToken] = useState('');
+  const [domain, setDomain] = useState('');
   const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
@@ -17,22 +17,31 @@ export default function ClientAccess() {
 
   useEffect(() => {
     const params = new URLSearchParams(window.location.search);
-    const t = params.get('token');
-    if (t) setToken(t);
+    const t = params.get('token') || params.get('domain');
+    if (t) setDomain(t);
   }, []);
 
   const handleEnter = async (e) => {
     e.preventDefault();
     setError('');
-    setLoading(true);
-    const projects = await base44.entities.Project.filter({ access_token: token.trim() });
-    setLoading(false);
-    if (!projects[0]) {
-      setError("Lien invalide. Vérifiez le code reçu par e-mail.");
+    const normalized = normalizeDomain(domain);
+    if (!normalized) {
+      setError('Saisissez le nom de domaine de votre site (ex. pumpup.fr).');
       return;
     }
-    if (name) setClientIdentity({ name, email });
-    navigate(`/portail?token=${token.trim()}`);
+    if (!name.trim() || !email.trim()) {
+      setError("Indiquez votre prénom et votre e-mail pour être reconnu sur vos tâches.");
+      return;
+    }
+    setLoading(true);
+    const projects = await base44.entities.Project.filter({ access_token: normalized });
+    setLoading(false);
+    if (!projects[0]) {
+      setError("Domaine inconnu. Vérifiez l'orthographe (ex. pumpup.fr).");
+      return;
+    }
+    setClientIdentity({ name: name.trim(), email: email.trim().toLowerCase() });
+    navigate(`/portail?token=${normalized}`);
   };
 
   return (
@@ -57,42 +66,59 @@ export default function ClientAccess() {
             <span className="italic text-brand">votre projet.</span>
           </h1>
           <p className="text-muted-foreground text-pretty max-w-sm mx-auto">
-            Aucun compte requis. Entrez simplement votre code d'accès reçu par e‑mail.
+            Aucun compte requis. Saisissez le nom de domaine de votre site et identifiez-vous
+            pour accéder à vos tâches.
           </p>
         </div>
 
         <form onSubmit={handleEnter} className="space-y-4 bg-card border border-border rounded-2xl p-8 shadow-sm">
           <div>
-            <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Code d'accès</label>
-            <Input
-              value={token}
-              onChange={(e) => setToken(e.target.value)}
-              placeholder="ex. proj-aurora-2026"
-              className="mt-2 h-12 font-mono"
-              required
-            />
+            <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+              Nom de domaine du site
+            </label>
+            <div className="relative mt-2">
+              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
+              <Input
+                value={domain}
+                onChange={(e) => setDomain(e.target.value)}
+                placeholder="ex. pumpup.fr"
+                className="h-12 pl-10 font-mono lowercase"
+                autoComplete="off"
+                required
+              />
+            </div>
           </div>
           <div className="grid grid-cols-2 gap-3">
             <div>
-              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">Prénom (optionnel)</label>
+              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+                Prénom
+              </label>
               <Input
                 value={name}
                 onChange={(e) => setName(e.target.value)}
                 placeholder="Marie"
                 className="mt-2 h-11"
+                required
               />
             </div>
             <div>
-              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">E-mail (optionnel)</label>
+              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
+                E-mail
+              </label>
               <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="vous@exemple.com"
                 className="mt-2 h-11"
+                required
               />
             </div>
           </div>
+          <p className="text-[11px] text-muted-foreground leading-relaxed">
+            Votre e-mail sert à vous reconnaître comme responsable des tâches qui vous sont
+            assignées (validation, commentaires, pièces jointes).
+          </p>
           {error && (
             <div className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-md">{error}</div>
           )}
@@ -107,7 +133,7 @@ export default function ClientAccess() {
         </form>
 
         <p className="text-center text-xs text-muted-foreground mt-8">
-          Vos informations restent confidentielles. Le lien d'accès est unique à votre projet.
+          Vos informations restent confidentielles. L'accès est lié au domaine de votre projet.
         </p>
       </motion.div>
     </div>
