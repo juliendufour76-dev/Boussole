@@ -222,7 +222,7 @@ export default function ClientPortal() {
     <div className="min-h-screen bg-background">
       {/* Top bar */}
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur border-b border-border">
-        <div className="max-w-[1400px] mx-auto px-6 py-3 flex items-center justify-between gap-4">
+        <div className="w-full px-6 lg:px-10 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
             <div
               className="w-2.5 h-2.5 rounded-full shrink-0"
@@ -270,9 +270,26 @@ export default function ClientPortal() {
 
       <ThemeApplier theme={project.theme} />
 
-      <main className="max-w-[1400px] mx-auto px-6 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">
-          {/* LEFT — Tasks */}
+      <main className="w-full px-6 lg:px-10 py-6">
+        <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-start">
+          {/* LEFT — Bento sidebar (sticky) */}
+          <div className="lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
+            <BentoSidebar
+              project={project}
+              identity={identity}
+              isAdmin={isAdmin}
+              tasks={tasks}
+              documents={documents}
+              resources={resources}
+              faqs={faqs}
+              assigneeFilter={assigneeFilter}
+              onProjectSave={handleProjectSave}
+              onDocumentsChange={setDocuments}
+              onOpenTask={setActiveTask}
+            />
+          </div>
+
+          {/* RIGHT — Tasks */}
           <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
@@ -311,23 +328,6 @@ export default function ClientPortal() {
               </div>
             )}
           </motion.section>
-
-          {/* RIGHT — Bento sidebar (sticky) */}
-          <div className="lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
-            <BentoSidebar
-              project={project}
-              identity={identity}
-              isAdmin={isAdmin}
-              tasks={tasks}
-              documents={documents}
-              resources={resources}
-              faqs={faqs}
-              assigneeFilter={assigneeFilter}
-              onProjectSave={handleProjectSave}
-              onDocumentsChange={setDocuments}
-              onOpenTask={setActiveTask}
-            />
-          </div>
         </div>
       </main>
 

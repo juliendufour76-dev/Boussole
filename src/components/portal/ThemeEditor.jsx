@@ -3,6 +3,7 @@ import { Palette, RotateCcw } from 'lucide-react';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Button } from '@/components/ui/button';
 import { THEME_DEFAULTS } from '@/lib/theme';
+import AdvancedColorPicker from './AdvancedColorPicker';
 
 const SWATCHES = [
   '#A8B5A0', '#D4A574', '#7C9885', '#C97D60',
@@ -21,17 +22,7 @@ function ColorRow({ label, hint, value, fallback, onChange }) {
         <div className="font-mono text-[11px] text-muted-foreground uppercase">{current}</div>
       </div>
       <div className="flex items-center gap-2">
-        <label
-          className="relative w-9 h-9 rounded-lg border border-border overflow-hidden cursor-pointer shrink-0"
-          style={{ background: current }}
-        >
-          <input
-            type="color"
-            value={current}
-            onChange={(e) => onChange(e.target.value)}
-            className="absolute inset-0 opacity-0 cursor-pointer"
-          />
-        </label>
+        <AdvancedColorPicker value={current} onChange={onChange} label={label} />
         <div className="flex flex-wrap gap-1.5">
           {SWATCHES.map((s) => (
             <button
