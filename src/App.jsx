@@ -7,13 +7,16 @@ import { AuthProvider, useAuth } from '@/lib/AuthContext';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import ClientAccess from '@/pages/ClientAccess';
 import ClientPortal from '@/pages/ClientPortal';
+import TeamAccess from '@/pages/TeamAccess';
+import Dashboard from '@/pages/Dashboard';
 
 const AuthenticatedApp = () => {
-  const { isLoadingAuth, isLoadingPublicSettings, authError, navigateToLogin } = useAuth();
+  const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
   // Public client portal routes — no auth required
   const path = window.location.pathname;
   const isPublicClientRoute = path === '/' || path.startsWith('/portail');
+  const isLoginRoute = path === '/connexion';
 
   if (isPublicClientRoute) {
     return (
@@ -25,28 +28,41 @@ const AuthenticatedApp = () => {
     );
   }
 
+  // Login route is always accessible
+  if (isLoginRoute) {
+    return (
+      <Routes>
+        <Route path="/connexion" element={<TeamAccess />} />
+      </Routes>
+    );
+  }
+
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center">
-        <div className="w-8 h-8 border-4 border-slate-200 border-t-slate-800 rounded-full animate-spin"></div>
+      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#efeae2' }}>
+        <div
+          className="w-8 h-8 border-2 rounded-full animate-spin"
+          style={{ borderColor: 'rgba(17, 35, 49, 0.15)', borderTopColor: '#f75126' }}
+        />
       </div>
     );
   }
 
-  // Handle authentication errors
-  if (authError) {
-    if (authError.type === 'user_not_registered') {
-      return <UserNotRegisteredError />;
-    } else if (authError.type === 'auth_required') {
-      navigateToLogin();
-      return null;
-    }
+  // Handle authentication errors → redirect to our custom login page
+  if (authError && authError.type !== 'user_not_registered') {
+    window.location.replace('/connexion');
+    return null;
   }
 
-  // Authenticated app (back-office) — to come in next iteration
+  if (authError?.type === 'user_not_registered') {
+    return <UserNotRegisteredError />;
+  }
+
+  // Authenticated team member routes
   return (
     <Routes>
+      <Route path="/projects" element={<Dashboard />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
