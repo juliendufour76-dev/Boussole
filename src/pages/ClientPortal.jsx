@@ -1,9 +1,10 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
+import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
-import { isAdminUnlocked } from '@/lib/permissions';
+import { isAdminUnlocked, lockAdmin } from '@/lib/permissions';
 
 import TaskList from '@/components/portal/TaskList';
 import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
@@ -11,6 +12,8 @@ import TaskFilters from '@/components/portal/TaskFilters';
 import ChatPanel from '@/components/portal/ChatPanel';
 import PermissionsPanel from '@/components/portal/PermissionsPanel';
 import BentoSidebar from '@/components/portal/BentoSidebar';
+import ThemeEditor from '@/components/portal/ThemeEditor';
+import ThemeApplier from '@/components/portal/ThemeApplier';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
@@ -237,14 +240,35 @@ export default function ClientPortal() {
               </span>
             )}
           </div>
-          <button
-            onClick={() => setShowPermissions((s) => !s)}
-            className="text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
-          >
-            {isAdmin ? 'Permissions' : 'Mode admin'}
-          </button>
+          <div className="flex items-center gap-1">
+            {isAdmin && (
+              <ThemeEditor
+                theme={project.theme}
+                onChange={(theme) => handleProjectSave({ theme })}
+              />
+            )}
+            <button
+              onClick={() => setShowPermissions((s) => !s)}
+              className="text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
+            >
+              {isAdmin ? 'Permissions' : 'Mode admin'}
+            </button>
+            <button
+              onClick={() => {
+                lockAdmin();
+                navigate('/');
+              }}
+              className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
+              title="Revenir à l'accès projet"
+            >
+              <LogOut className="w-3.5 h-3.5" />
+              Se déconnecter
+            </button>
+          </div>
         </div>
       </header>
+
+      <ThemeApplier theme={project.theme} />
 
       <main className="max-w-[1400px] mx-auto px-6 py-6">
         <div className="grid grid-cols-1 lg:grid-cols-[1fr_360px] gap-6 items-start">

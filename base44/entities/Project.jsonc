@@ -54,6 +54,65 @@
       "description": "Couleur d'accent du projet (hex)",
       "default": "#A8B5A0"
     },
+    "theme": {
+      "type": "object",
+      "description": "Personnalisation visuelle du portail (palette)",
+      "properties": {
+        "accent": {
+          "type": "string",
+          "description": "Couleur d'accent (hex)"
+        },
+        "background": {
+          "type": "string",
+          "description": "Couleur de fond du portail (hex)"
+        },
+        "foreground": {
+          "type": "string",
+          "description": "Couleur du texte principal (hex)"
+        }
+      }
+    },
+    "custom_tiles": {
+      "type": "array",
+      "description": "Tuiles personnalis\u00e9es affich\u00e9es dans le bento du portail",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "link",
+              "note"
+            ]
+          },
+          "label": {
+            "type": "string"
+          },
+          "icon": {
+            "type": "string",
+            "description": "Nom d'ic\u00f4ne Lucide (optionnel)"
+          },
+          "url": {
+            "type": "string"
+          },
+          "content": {
+            "type": "string",
+            "description": "Texte de la note (markdown)"
+          },
+          "variant": {
+            "type": "string",
+            "enum": [
+              "default",
+              "accent"
+            ],
+            "default": "default"
+          }
+        }
+      }
+    },
     "key_dates": {
       "type": "array",
       "description": "Dates cl\u00e9s du projet \u00e0 mettre en \u00e9vidence",

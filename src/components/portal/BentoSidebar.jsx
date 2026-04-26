@@ -10,12 +10,16 @@ import AdminSection from './AdminSection';
 import ResourcesSection from './ResourcesSection';
 import FAQSection from './FAQSection';
 import KeyDatesView from './KeyDatesView';
+import CustomTile from './CustomTile';
+import AddTileButton from './AddTileButton';
+import CustomTileDialog from './CustomTileDialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import { X } from 'lucide-react';
+import ReactMarkdown from 'react-markdown';
 
 function ProjectDateEditor({ value, onChange, canEdit, children }) {
   const [open, setOpen] = useState(false);
@@ -70,6 +74,31 @@ export default function BentoSidebar({
   onOpenTask,
 }) {
   const [dialog, setDialog] = useState(null);
+  const [tileDialogOpen, setTileDialogOpen] = useState(false);
+  const [editingTile, setEditingTile] = useState(null);
+  const [activeNote, setActiveNote] = useState(null);
+
+  const customTiles = project.custom_tiles || [];
+
+  const saveTiles = (next) => onProjectSave?.({ custom_tiles: next });
+
+  const handleTileSubmit = (tile) => {
+    const list = customTiles.filter((t) => t.id !== tile.id);
+    saveTiles([...list, tile]);
+  };
+
+  const handleTileDelete = (id) => {
+    if (!confirm('Supprimer cette tuile ?')) return;
+    saveTiles(customTiles.filter((t) => t.id !== id));
+  };
+
+  const handleTileClick = (tile) => {
+    if (tile.type === 'link' && tile.url) {
+      window.open(tile.url, '_blank', 'noopener,noreferrer');
+    } else if (tile.type === 'note') {
+      setActiveNote(tile);
+    }
+  };
 
   const dDay = daysUntil(project.delivery_date);
   const fmtDate = (d) =>
@@ -241,8 +270,56 @@ export default function BentoSidebar({
             count={faqs.length}
             onClick={() => setDialog('faq')}
           />
+
+          {customTiles.map((tile) => (
+            <CustomTile
+              key={tile.id}
+              tile={tile}
+              isAdmin={isAdmin}
+              onClick={() => handleTileClick(tile)}
+              onEdit={() => {
+                setEditingTile(tile);
+                setTileDialogOpen(true);
+              }}
+              onDelete={() => handleTileDelete(tile.id)}
+            />
+          ))}
+
+          {isAdmin && (
+            <AddTileButton
+              onClick={() => {
+                setEditingTile(null);
+                setTileDialogOpen(true);
+              }}
+            />
+          )}
         </div>
       </aside>
+
+      <CustomTileDialog
+        open={tileDialogOpen}
+        tile={editingTile}
+        onClose={() => {
+          setTileDialogOpen(false);
+          setEditingTile(null);
+        }}
+        onSubmit={handleTileSubmit}
+      />
+
+      <BentoDialog
+        open={!!activeNote}
+        onClose={() => setActiveNote(null)}
+        title={activeNote?.label || 'Note'}
+        maxWidth="max-w-2xl"
+      >
+        {activeNote?.content ? (
+          <div className="prose prose-sm max-w-none text-foreground">
+            <ReactMarkdown>{activeNote.content}</ReactMarkdown>
+          </div>
+        ) : (
+          <p className="text-sm text-muted-foreground italic">Note vide.</p>
+        )}
+      </BentoDialog>
 
       <BentoDialog
         open={dialog === 'dates'}
