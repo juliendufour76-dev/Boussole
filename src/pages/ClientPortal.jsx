@@ -234,18 +234,8 @@ export default function ClientPortal() {
       <header className="sticky top-0 z-30 bg-background/80 backdrop-blur border-b border-border">
         <div className="w-full px-6 lg:px-10 py-3 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3 min-w-0">
-            <div
-              className="w-2.5 h-2.5 rounded-full shrink-0"
-              style={{ background: project.color || 'hsl(var(--brand))' }}
-            />
-            <div className="min-w-0">
-              <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground">
-                Espace projet
-              </div>
-              <div className="font-serif text-base leading-tight truncate">{project.name}</div>
-            </div>
             {isAdmin && (
-              <span className="ml-2 text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-foreground text-background font-medium">
+              <span className="text-[10px] uppercase tracking-wider px-2 py-0.5 rounded-full bg-foreground text-background font-medium">
                 Admin
               </span>
             )}
