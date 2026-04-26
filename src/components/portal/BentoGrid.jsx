@@ -84,6 +84,7 @@ export default function BentoGrid({
   onResize,
   onClickSystem,
   onClickCustom,
+  onOpenKeyDates,
   tasks,
   documents,
   resources,
@@ -99,6 +100,9 @@ export default function BentoGrid({
     onReorder(reindex(next));
   };
 
+  // Hide tiles that are now embedded elsewhere (e.g. key_dates is shown inside the progress tile)
+  const visibleTiles = tiles.filter((t) => t.type !== 'key_dates');
+
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
       <Droppable droppableId="bento" direction="horizontal" isDropDisabled={!isAdmin}>
@@ -108,7 +112,7 @@ export default function BentoGrid({
             {...provided.droppableProps}
             className="grid grid-cols-2 gap-3"
           >
-            {tiles.map((tile, index) => (
+            {visibleTiles.map((tile, index) => (
               <Draggable
                 key={tile.id}
                 draggableId={tile.id}
@@ -153,6 +157,7 @@ export default function BentoGrid({
                           faqs={faqs}
                           project={project}
                           isAdmin={isAdmin}
+                          onOpenKeyDates={onOpenKeyDates}
                         />
                       </TileWrapper>
                     )}

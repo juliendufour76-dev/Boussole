@@ -265,6 +265,7 @@ export default function BentoSidebar({
           onResize={handleTileResize}
           onClickSystem={handleClickSystem}
           onClickCustom={handleClickCustom}
+          onOpenKeyDates={() => setDialog('key_dates')}
           tasks={tasks}
           documents={documents}
           resources={resources}

@@ -5,6 +5,7 @@ import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
 import { isAdminUnlocked, lockAdmin, isProjectAdmin } from '@/lib/permissions';
+import { useToast } from '@/components/ui/use-toast';
 
 import TaskList from '@/components/portal/TaskList';
 import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
@@ -17,6 +18,7 @@ import ThemeApplier from '@/components/portal/ThemeApplier';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [project, setProject] = useState(null);
   const [tasks, setTasks] = useState([]);
   const [documents, setDocuments] = useState([]);
@@ -49,6 +51,14 @@ export default function ClientPortal() {
       setResources(r);
       setFaqs(f);
       setLoading(false);
+
+      // Auto-open task from ?task= URL param (used by email links)
+      const params = new URLSearchParams(window.location.search);
+      const taskParam = params.get('task');
+      if (taskParam) {
+        const found = t.find((x) => x.id === taskParam);
+        if (found) setActiveTask(found);
+      }
     };
     init();
   }, []);
@@ -121,7 +131,30 @@ export default function ClientPortal() {
           reason,
           actor_name: identity?.name || 'Admin',
         })
-        .catch(() => {});
+        .then((res) => {
+          if (!isAdmin) return;
+          const data = res?.data || {};
+          if (data.success) {
+            toast({
+              title: '✉️ Notification envoyée',
+              description: `E-mail envoyé à ${data.sent_to}`,
+            });
+          } else if (data.skipped) {
+            toast({
+              title: 'Notification non envoyée',
+              description: data.reason || 'Conditions non remplies.',
+            });
+          }
+        })
+        .catch(() => {
+          if (isAdmin) {
+            toast({
+              title: 'Échec de la notification',
+              description: "L'e-mail n'a pas pu être envoyé.",
+              variant: 'destructive',
+            });
+          }
+        });
 
       // Slack notification (no-op if member has no webhook)
       base44.functions

@@ -45,14 +45,19 @@ function escapeHtml(s = '') {
     .replace(/'/g, '&#039;');
 }
 
-function buildPortalUrl(project, taskId) {
+function buildPortalUrl(project, taskId, req) {
   const token = project?.access_token;
   if (!token) return null;
-  // The portal route is /portail?t=<token> ; task drawer can be opened via &task=<id>
-  const base = `https://app.base44.com/apps/${Deno.env.get('BASE44_APP_ID') || ''}/portail`;
-  const params = new URLSearchParams({ t: token });
+  // Use the request's origin to build a portal URL that works on the deployed app.
+  let origin = '';
+  try {
+    origin = new URL(req.url).origin;
+  } catch {
+    origin = '';
+  }
+  const params = new URLSearchParams({ token });
   if (taskId) params.set('task', taskId);
-  return `${base}?${params.toString()}`;
+  return `${origin}/portail?${params.toString()}`;
 }
 
 Deno.serve(async (req) => {
@@ -81,7 +86,7 @@ Deno.serve(async (req) => {
     const statusLabel = STATUS_LABELS[task.status] || task.status;
     const priorityLabel = PRIORITY_LABELS[task.priority] || task.priority || '—';
     const priorityColor = PRIORITY_COLORS[task.priority] || '#7C9885';
-    const portalUrl = buildPortalUrl(project, task.id);
+    const portalUrl = buildPortalUrl(project, task.id, req);
     const projectName = project?.name || 'Votre projet';
     const accentColor = project?.color || '#A8B5A0';
 
