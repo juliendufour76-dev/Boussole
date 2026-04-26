@@ -102,6 +102,11 @@
             "type": "string",
             "description": "Texte de la note (markdown)"
           },
+          "display_inline": {
+            "type": "boolean",
+            "default": false,
+            "description": "Si vrai, le contenu de la note s'affiche directement dans la tuile"
+          },
           "variant": {
             "type": "string",
             "enum": [

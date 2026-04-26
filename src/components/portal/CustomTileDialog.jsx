@@ -24,6 +24,7 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
   const [url, setUrl] = useState('');
   const [content, setContent] = useState('');
   const [icon, setIcon] = useState('Link2');
+  const [displayInline, setDisplayInline] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -34,6 +35,7 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       setUrl(tile.url || '');
       setContent(tile.content || '');
       setIcon(tile.icon || (tile.type === 'note' ? 'StickyNote' : 'Link2'));
+      setDisplayInline(!!tile.display_inline);
     } else {
       setStep('choose');
       setType('link');
@@ -41,6 +43,7 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       setUrl('');
       setContent('');
       setIcon('Link2');
+      setDisplayInline(false);
     }
   }, [open, editing, tile]);
 
@@ -60,6 +63,7 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       label: label.trim(),
       url: type === 'link' ? url.trim() : undefined,
       content: type === 'note' ? content : undefined,
+      display_inline: type === 'note' ? displayInline : undefined,
       icon,
       variant: tile?.variant || 'default',
     });
@@ -135,17 +139,35 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
             )}
 
             {type === 'note' && (
-              <div>
-                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  Contenu
+              <>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Contenu
+                  </label>
+                  <Textarea
+                    value={content}
+                    onChange={(e) => setContent(e.target.value)}
+                    placeholder="Saisissez votre note (markdown supporté)…"
+                    className="mt-1.5 min-h-[140px]"
+                  />
+                </div>
+                <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-lg border border-border hover:bg-muted/40 transition">
+                  <input
+                    type="checkbox"
+                    checked={displayInline}
+                    onChange={(e) => setDisplayInline(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-foreground cursor-pointer"
+                  />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium text-foreground">
+                      Afficher le contenu directement
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground mt-0.5">
+                      La note sera lisible sans cliquer (occupe deux colonnes).
+                    </span>
+                  </span>
                 </label>
-                <Textarea
-                  value={content}
-                  onChange={(e) => setContent(e.target.value)}
-                  placeholder="Saisissez votre note (markdown supporté)…"
-                  className="mt-1.5 min-h-[140px]"
-                />
-              </div>
+              </>
             )}
 
             <div>

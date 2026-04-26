@@ -271,7 +271,7 @@ export default function ClientPortal() {
       <ThemeApplier theme={project.theme} />
 
       <main className="w-full px-6 lg:px-10 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[420px_1fr] gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[35fr_65fr] gap-8 items-start">
           {/* LEFT — Bento sidebar (sticky) */}
           <div className="lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
             <BentoSidebar

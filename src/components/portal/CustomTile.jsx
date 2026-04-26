@@ -1,4 +1,5 @@
 import React from 'react';
+import ReactMarkdown from 'react-markdown';
 import {
   Link2, BookOpen, Folder, Globe, Sparkles, Star, Zap, Briefcase,
   Image, Video, Music, MessageCircle, StickyNote,
@@ -14,6 +15,54 @@ const ICONS = {
 export default function CustomTile({ tile, onClick, onEdit, onDelete, isAdmin }) {
   const Icon = ICONS[tile.icon] || (tile.type === 'note' ? StickyNote : Link2);
   const isAccent = tile.variant === 'accent';
+  const isInlineNote = tile.type === 'note' && tile.display_inline;
+
+  // Inline note: display content directly, no popup
+  if (isInlineNote) {
+    return (
+      <div
+        className={cn(
+          'relative group col-span-2 p-4 rounded-2xl border',
+          isAccent ? 'bg-accent border-transparent' : 'bg-card border-border'
+        )}
+      >
+        <div className="flex items-center gap-2 mb-2">
+          <div className="w-7 h-7 rounded-lg bg-background border border-border flex items-center justify-center text-foreground shrink-0">
+            <Icon className="w-3.5 h-3.5" />
+          </div>
+          <div className="font-serif text-sm text-foreground leading-tight">
+            {tile.label}
+          </div>
+        </div>
+        {tile.content ? (
+          <div className="prose prose-sm max-w-none text-foreground text-[13px] leading-relaxed">
+            <ReactMarkdown>{tile.content}</ReactMarkdown>
+          </div>
+        ) : (
+          <p className="text-xs text-muted-foreground italic">Note vide.</p>
+        )}
+
+        {isAdmin && (
+          <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+            <button
+              onClick={onEdit}
+              className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
+              title="Modifier"
+            >
+              <Edit3 className="w-3 h-3" />
+            </button>
+            <button
+              onClick={onDelete}
+              className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              title="Supprimer"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
+          </div>
+        )}
+      </div>
+    );
+  }
 
   return (
     <div className="relative group">
