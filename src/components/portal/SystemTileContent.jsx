@@ -2,7 +2,7 @@ import React, { useMemo } from 'react';
 import {
   TrendingUp, CalendarRange, FileText, BookOpen, HelpCircle,
   Link2, BookOpen as BookIcon, Folder, Globe, Sparkles, Star, Zap, Briefcase,
-  Image as ImageIcon, Video, Music, MessageCircle, StickyNote, ExternalLink,
+  Image as ImageIcon, Video, Music, MessageCircle, StickyNote, ExternalLink, Figma,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -39,21 +39,8 @@ function ProgressContent({ tile, tasks, isAdmin }) {
     <div className="bg-foreground text-background rounded-2xl p-5 relative overflow-hidden h-full">
       <div className="absolute top-0 right-0 w-40 h-40 bg-brand/20 rounded-full blur-3xl translate-x-1/3 -translate-y-1/3" />
       <div className="relative">
-        <div className="flex items-center justify-between mb-2">
-          <div className="text-[10px] uppercase tracking-[0.15em] opacity-60">
-            {tile.label || 'Avancement'}
-          </div>
-          {tile.url && (
-            <a
-              href={tile.url}
-              target="_blank"
-              rel="noopener noreferrer"
-              onClick={(e) => e.stopPropagation()}
-              className="text-[11px] flex items-center gap-1 opacity-70 hover:opacity-100 transition"
-            >
-              Voir le site <ExternalLink className="w-3 h-3" />
-            </a>
-          )}
+        <div className="text-[10px] uppercase tracking-[0.15em] opacity-60 mb-2">
+          {tile.label || 'Avancement'}
         </div>
         <div className="flex items-end gap-2 mb-3">
           <div className="font-serif text-5xl font-light leading-none">
@@ -84,6 +71,33 @@ function ProgressContent({ tile, tasks, isAdmin }) {
             <div className="font-mono text-sm mt-0.5">{stats.done}</div>
           </div>
         </div>
+
+        {(tile.url || (tile.show_mockup_button && tile.mockup_url)) && (
+          <div className="flex flex-wrap gap-2 mt-4">
+            {tile.url && (
+              <a
+                href={tile.url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background text-foreground text-xs font-medium hover:bg-background/90 transition"
+              >
+                <Globe className="w-3.5 h-3.5" /> Voir le site
+              </a>
+            )}
+            {tile.show_mockup_button && tile.mockup_url && (
+              <a
+                href={tile.mockup_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                onClick={(e) => e.stopPropagation()}
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-background/15 text-background text-xs font-medium hover:bg-background/25 transition border border-background/30"
+              >
+                <Figma className="w-3.5 h-3.5" /> Maquette
+              </a>
+            )}
+          </div>
+        )}
       </div>
     </div>
   );

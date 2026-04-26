@@ -4,6 +4,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { unlockAdmin, lockAdmin } from '@/lib/permissions';
 import MembersManager from './MembersManager';
+import NotificationSettings from './NotificationSettings';
 
 export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identity, project, onProjectSave }) {
   const [pwd, setPwd] = useState('');
@@ -115,7 +116,9 @@ export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identi
         </div>
       </div>
 
-      <MembersManager project={project} tasks={tasks} onSave={onProjectSave} />
+      <NotificationSettings project={project} onSave={onProjectSave} />
+
+      <MembersManager project={project} onSave={onProjectSave} />
     </div>
   );
 }

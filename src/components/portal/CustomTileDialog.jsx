@@ -31,6 +31,8 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
   const [content, setContent] = useState('');
   const [icon, setIcon] = useState('Link2');
   const [displayInline, setDisplayInline] = useState(false);
+  const [mockupUrl, setMockupUrl] = useState('');
+  const [showMockupButton, setShowMockupButton] = useState(false);
 
   useEffect(() => {
     if (!open) return;
@@ -42,6 +44,8 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       setContent(tile.content || '');
       setIcon(tile.icon || (tile.type === 'note' ? 'StickyNote' : 'Link2'));
       setDisplayInline(!!tile.display_inline);
+      setMockupUrl(tile.mockup_url || '');
+      setShowMockupButton(!!tile.show_mockup_button);
     } else {
       setStep('choose');
       setType('link');
@@ -50,6 +54,8 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       setContent('');
       setIcon('Link2');
       setDisplayInline(false);
+      setMockupUrl('');
+      setShowMockupButton(false);
     }
   }, [open, editing, tile]);
 
@@ -82,9 +88,11 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
       patch.display_inline = displayInline;
       delete patch.url;
     } else if (isSystem) {
-      // System tile: keep type, allow url for 'progress'
+      // System tile: keep type, allow url + mockup for 'progress'
       if (type === 'progress') {
         patch.url = url.trim() || undefined;
+        patch.mockup_url = mockupUrl.trim() || undefined;
+        patch.show_mockup_button = showMockupButton;
       }
     }
 
@@ -159,10 +167,43 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
                 />
                 {type === 'progress' && (
                   <p className="text-[11px] text-muted-foreground mt-1">
-                    Affiché en haut de la tuile « Avancement » comme bouton « Voir le site ».
+                    Bouton « Voir le site » sur la tuile Avancement.
                   </p>
                 )}
               </div>
+            )}
+
+            {type === 'progress' && (
+              <>
+                <div>
+                  <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                    Lien vers la maquette (Figma, etc.)
+                  </label>
+                  <Input
+                    type="url"
+                    value={mockupUrl}
+                    onChange={(e) => setMockupUrl(e.target.value)}
+                    placeholder="https://figma.com/…"
+                    className="mt-1.5 font-mono text-sm"
+                  />
+                </div>
+                <label className="flex items-start gap-2.5 cursor-pointer p-3 rounded-lg border border-border hover:bg-muted/40 transition">
+                  <input
+                    type="checkbox"
+                    checked={showMockupButton}
+                    onChange={(e) => setShowMockupButton(e.target.checked)}
+                    className="mt-0.5 w-4 h-4 accent-foreground cursor-pointer"
+                  />
+                  <span className="flex-1">
+                    <span className="block text-sm font-medium text-foreground">
+                      Afficher le bouton « Maquette »
+                    </span>
+                    <span className="block text-[11px] text-muted-foreground mt-0.5">
+                      Visible sur la tuile Avancement, à côté de « Voir le site ».
+                    </span>
+                  </span>
+                </label>
+              </>
             )}
 
             {type === 'note' && (

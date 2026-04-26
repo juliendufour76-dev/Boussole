@@ -122,6 +122,15 @@ export default function ClientPortal() {
           actor_name: identity?.name || 'Admin',
         })
         .catch(() => {});
+
+      // Slack notification (no-op if member has no webhook)
+      base44.functions
+        .invoke('notifyMemberSlack', {
+          task_id: task.id,
+          reason,
+          actor_name: identity?.name || 'Admin',
+        })
+        .catch(() => {});
     }
     return updated;
   };

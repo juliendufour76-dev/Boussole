@@ -64,6 +64,10 @@
         }
       }
     },
+    "notification_email": {
+      "type": "string",
+      "description": "Adresse e-mail d'exp\u00e9diteur pour les notifications du projet (sender name + reply-to)"
+    },
     "members": {
       "type": "array",
       "description": "Membres du projet avec leurs r\u00f4les (lecture / \u00e9dition / admin)",
@@ -84,6 +88,10 @@
               "admin"
             ],
             "default": "edit"
+          },
+          "slack_webhook_url": {
+            "type": "string",
+            "description": "Webhook entrant Slack du membre pour recevoir les notifications de t\u00e2ches"
           }
         }
       }
@@ -117,6 +125,15 @@
           },
           "url": {
             "type": "string"
+          },
+          "mockup_url": {
+            "type": "string",
+            "description": "Lien Figma / maquette affich\u00e9 sur la tuile Avancement"
+          },
+          "show_mockup_button": {
+            "type": "boolean",
+            "default": false,
+            "description": "Affiche le bouton \u00ab Maquette \u00bb sur la tuile Avancement"
           },
           "content": {
             "type": "string"
