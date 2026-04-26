@@ -4,7 +4,7 @@ import { motion } from 'framer-motion';
 import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
-import { isAdminUnlocked, lockAdmin } from '@/lib/permissions';
+import { isAdminUnlocked, lockAdmin, isProjectAdmin } from '@/lib/permissions';
 
 import TaskList from '@/components/portal/TaskList';
 import TaskDetailDrawer from '@/components/portal/TaskDetailDrawer';
@@ -25,10 +25,11 @@ export default function ClientPortal() {
   const [activeTask, setActiveTask] = useState(null);
   const [loading, setLoading] = useState(true);
   const [assigneeFilter, setAssigneeFilter] = useState(null);
-  const [isAdmin, setIsAdmin] = useState(() => isAdminUnlocked());
+  const [masterUnlocked, setMasterUnlocked] = useState(() => isAdminUnlocked());
   const [showPermissions, setShowPermissions] = useState(false);
 
   const identity = getClientIdentity();
+  const isAdmin = isProjectAdmin(project, identity, masterUnlocked);
 
   useEffect(() => {
     const init = async () => {
@@ -323,7 +324,9 @@ export default function ClientPortal() {
                   tasks={tasks}
                   isAdmin={isAdmin}
                   identity={identity}
-                  onAdminChange={setIsAdmin}
+                  onAdminChange={setMasterUnlocked}
+                  project={project}
+                  onProjectSave={handleProjectSave}
                 />
               </div>
             )}

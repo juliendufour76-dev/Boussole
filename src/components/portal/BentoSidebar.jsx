@@ -1,25 +1,22 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, FileText, BookOpen, HelpCircle, CalendarRange } from 'lucide-react';
+import { Calendar, Clock, X, Plus } from 'lucide-react';
 import { daysUntil } from '@/lib/clientPortal';
 import InlineEditableText from './InlineEditableText';
-import MiniProgress from './MiniProgress';
 import CompactVideoButton from './CompactVideoButton';
-import BentoTile from './BentoTile';
 import BentoDialog from './BentoDialog';
 import AdminSection from './AdminSection';
 import ResourcesSection from './ResourcesSection';
 import FAQSection from './FAQSection';
 import KeyDatesView from './KeyDatesView';
-import CustomTile from './CustomTile';
-import AddTileButton from './AddTileButton';
+import BentoGrid from './BentoGrid';
 import CustomTileDialog from './CustomTileDialog';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
 import { Button } from '@/components/ui/button';
 import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
-import { X } from 'lucide-react';
 import ReactMarkdown from 'react-markdown';
+import { getOrderedTiles, reindex } from '@/lib/bentoTiles';
 
 function ProjectDateEditor({ value, onChange, canEdit, children }) {
   const [open, setOpen] = useState(false);
@@ -78,24 +75,42 @@ export default function BentoSidebar({
   const [editingTile, setEditingTile] = useState(null);
   const [activeNote, setActiveNote] = useState(null);
 
-  const customTiles = project.custom_tiles || [];
+  const tiles = getOrderedTiles(project);
 
   const saveTiles = (next) => onProjectSave?.({ custom_tiles: next });
 
   const handleTileSubmit = (tile) => {
-    const list = customTiles.filter((t) => t.id !== tile.id);
-    saveTiles([...list, tile]);
+    const list = tiles.filter((t) => t.id !== tile.id);
+    saveTiles(reindex([...list, tile]));
   };
 
-  const handleTileDelete = (id) => {
+  const handleTileDelete = (tile) => {
+    if (tile.system) return;
     if (!confirm('Supprimer cette tuile ?')) return;
-    saveTiles(customTiles.filter((t) => t.id !== id));
+    saveTiles(reindex(tiles.filter((t) => t.id !== tile.id)));
   };
 
-  const handleTileClick = (tile) => {
+  const handleTileResize = (tile) => {
+    const next = tiles.map((t) =>
+      t.id === tile.id ? { ...t, width: t.width === 2 ? 1 : 2 } : t
+    );
+    saveTiles(next);
+  };
+
+  const handleTileEdit = (tile) => {
+    setEditingTile(tile);
+    setTileDialogOpen(true);
+  };
+
+  const handleClickSystem = (tile) => {
+    if (tile.type === 'progress') return; // no popup
+    setDialog(tile.type);
+  };
+
+  const handleClickCustom = (tile) => {
     if (tile.type === 'link' && tile.url) {
       window.open(tile.url, '_blank', 'noopener,noreferrer');
-    } else if (tile.type === 'note') {
+    } else if (tile.type === 'note' && !tile.display_inline) {
       setActiveNote(tile);
     }
   };
@@ -235,65 +250,40 @@ export default function BentoSidebar({
           </div>
         </div>
 
-        {/* Avancement */}
-        {tasks.length > 0 && <MiniProgress tasks={tasks} />}
-
         {/* Vidéo compacte */}
         {project.onboarding_video_url && (
           <CompactVideoButton url={project.onboarding_video_url} title="Découvrir l'espace" />
         )}
 
-        {/* Tuiles bento */}
-        <div className="grid grid-cols-2 gap-3">
-          <BentoTile
-            icon={CalendarRange}
-            label="Dates clés"
-            count={(project.key_dates?.length || 0) + tasks.filter((t) => t.due_date).length}
-            onClick={() => setDialog('dates')}
-          />
-          <BentoTile
-            icon={FileText}
-            label="Administratif"
-            count={documents.length}
-            onClick={() => setDialog('admin')}
-            variant="accent"
-          />
-          <BentoTile
-            icon={BookOpen}
-            label="Ressources"
-            count={resources.length}
-            onClick={() => setDialog('resources')}
-          />
-          <BentoTile
-            icon={HelpCircle}
-            label="FAQ"
-            count={faqs.length}
-            onClick={() => setDialog('faq')}
-          />
+        {/* Bento grid (drag & drop) */}
+        <BentoGrid
+          tiles={tiles}
+          isAdmin={isAdmin}
+          onReorder={saveTiles}
+          onEdit={handleTileEdit}
+          onDelete={handleTileDelete}
+          onResize={handleTileResize}
+          onClickSystem={handleClickSystem}
+          onClickCustom={handleClickCustom}
+          tasks={tasks}
+          documents={documents}
+          resources={resources}
+          faqs={faqs}
+          project={project}
+        />
 
-          {customTiles.map((tile) => (
-            <CustomTile
-              key={tile.id}
-              tile={tile}
-              isAdmin={isAdmin}
-              onClick={() => handleTileClick(tile)}
-              onEdit={() => {
-                setEditingTile(tile);
-                setTileDialogOpen(true);
-              }}
-              onDelete={() => handleTileDelete(tile.id)}
-            />
-          ))}
-
-          {isAdmin && (
-            <AddTileButton
-              onClick={() => {
-                setEditingTile(null);
-                setTileDialogOpen(true);
-              }}
-            />
-          )}
-        </div>
+        {/* Add tile button (admin only) */}
+        {isAdmin && (
+          <button
+            onClick={() => {
+              setEditingTile(null);
+              setTileDialogOpen(true);
+            }}
+            className="w-full py-3 rounded-2xl border border-dashed border-border hover:border-foreground/40 hover:bg-muted/40 transition text-sm text-muted-foreground hover:text-foreground flex items-center justify-center gap-1.5"
+          >
+            <Plus className="w-3.5 h-3.5" /> Ajouter une tuile
+          </button>
+        )}
       </aside>
 
       <CustomTileDialog
@@ -322,7 +312,7 @@ export default function BentoSidebar({
       </BentoDialog>
 
       <BentoDialog
-        open={dialog === 'dates'}
+        open={dialog === 'key_dates'}
         onClose={() => setDialog(null)}
         title="Dates clés"
         maxWidth="max-w-5xl"
@@ -339,7 +329,7 @@ export default function BentoSidebar({
       </BentoDialog>
 
       <BentoDialog
-        open={dialog === 'admin'}
+        open={dialog === 'documents'}
         onClose={() => setDialog(null)}
         title="Administratif"
       >

@@ -33,21 +33,17 @@
     },
     "start_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date de lancement"
+      "format": "date"
     },
     "delivery_date": {
       "type": "string",
-      "format": "date",
-      "description": "Date de livraison finale"
+      "format": "date"
     },
     "cover_image_url": {
-      "type": "string",
-      "description": "Image de couverture du projet"
+      "type": "string"
     },
     "onboarding_video_url": {
-      "type": "string",
-      "description": "URL de la vid\u00e9o d'onboarding"
+      "type": "string"
     },
     "color": {
       "type": "string",
@@ -56,25 +52,45 @@
     },
     "theme": {
       "type": "object",
-      "description": "Personnalisation visuelle du portail (palette)",
       "properties": {
         "accent": {
-          "type": "string",
-          "description": "Couleur d'accent (hex)"
+          "type": "string"
         },
         "background": {
-          "type": "string",
-          "description": "Couleur de fond du portail (hex)"
+          "type": "string"
         },
         "foreground": {
-          "type": "string",
-          "description": "Couleur du texte principal (hex)"
+          "type": "string"
+        }
+      }
+    },
+    "members": {
+      "type": "array",
+      "description": "Membres du projet avec leurs r\u00f4les (lecture / \u00e9dition / admin)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "email": {
+            "type": "string"
+          },
+          "name": {
+            "type": "string"
+          },
+          "role": {
+            "type": "string",
+            "enum": [
+              "read",
+              "edit",
+              "admin"
+            ],
+            "default": "edit"
+          }
         }
       }
     },
     "custom_tiles": {
       "type": "array",
-      "description": "Tuiles personnalis\u00e9es affich\u00e9es dans le bento du portail",
+      "description": "Tuiles bento personnalisables. Inclut des tuiles 'syst\u00e8me' (avancement, dates_cl\u00e9s, admin, ressources, faq) ainsi que des tuiles libres (link, note).",
       "items": {
         "type": "object",
         "properties": {
@@ -85,27 +101,47 @@
             "type": "string",
             "enum": [
               "link",
-              "note"
+              "note",
+              "progress",
+              "key_dates",
+              "documents",
+              "resources",
+              "faq"
             ]
           },
           "label": {
             "type": "string"
           },
           "icon": {
-            "type": "string",
-            "description": "Nom d'ic\u00f4ne Lucide (optionnel)"
+            "type": "string"
           },
           "url": {
             "type": "string"
           },
           "content": {
-            "type": "string",
-            "description": "Texte de la note (markdown)"
+            "type": "string"
           },
           "display_inline": {
             "type": "boolean",
+            "default": false
+          },
+          "width": {
+            "type": "number",
+            "enum": [
+              1,
+              2
+            ],
+            "default": 1,
+            "description": "Largeur de la tuile : 1 = une colonne, 2 = deux colonnes"
+          },
+          "order": {
+            "type": "number",
+            "default": 0
+          },
+          "system": {
+            "type": "boolean",
             "default": false,
-            "description": "Si vrai, le contenu de la note s'affiche directement dans la tuile"
+            "description": "Si vrai, tuile syst\u00e8me non supprimable"
           },
           "variant": {
             "type": "string",
@@ -120,7 +156,6 @@
     },
     "key_dates": {
       "type": "array",
-      "description": "Dates cl\u00e9s du projet \u00e0 mettre en \u00e9vidence",
       "items": {
         "type": "object",
         "properties": {

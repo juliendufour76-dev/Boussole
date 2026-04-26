@@ -1,10 +1,11 @@
 import React, { useMemo, useState } from 'react';
-import { Lock, ShieldCheck, LogOut, Eye, EyeOff, Users, Crown, UserCheck } from 'lucide-react';
+import { Lock, ShieldCheck, LogOut, Eye, EyeOff, Crown } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { unlockAdmin, lockAdmin } from '@/lib/permissions';
+import MembersManager from './MembersManager';
 
-export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identity }) {
+export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identity, project, onProjectSave }) {
   const [pwd, setPwd] = useState('');
   const [show, setShow] = useState(false);
   const [error, setError] = useState('');
@@ -24,25 +25,6 @@ export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identi
     lockAdmin();
     onAdminChange(false);
   };
-
-  // Build the list of unique assignees from tasks
-  const assignees = useMemo(() => {
-    const map = new Map();
-    tasks.forEach((t) => {
-      if (!t.assignee_email) return;
-      const k = t.assignee_email.toLowerCase();
-      if (!map.has(k)) {
-        map.set(k, {
-          email: t.assignee_email,
-          name: t.assignee_name || t.assignee_email,
-          avatar: t.assignee_avatar_url,
-          tasks: 0,
-        });
-      }
-      map.get(k).tasks += 1;
-    });
-    return Array.from(map.values()).sort((a, b) => b.tasks - a.tasks);
-  }, [tasks]);
 
   if (!isAdmin) {
     return (
@@ -133,60 +115,7 @@ export default function PermissionsPanel({ tasks, isAdmin, onAdminChange, identi
         </div>
       </div>
 
-      <div>
-        <div className="flex items-center gap-2 mb-3 text-xs uppercase tracking-wider text-muted-foreground">
-          <Users className="w-3.5 h-3.5" /> Responsables invités
-          <span className="font-mono">({assignees.length})</span>
-        </div>
-        {assignees.length === 0 ? (
-          <p className="text-sm text-muted-foreground italic bg-muted/40 rounded-xl p-4">
-            Aucun responsable n'a été assigné à une tâche pour l'instant.
-          </p>
-        ) : (
-          <ul className="bg-card border border-border rounded-2xl divide-y divide-border overflow-hidden">
-            {assignees.map((a) => {
-              const initials = a.name
-                .split(' ')
-                .map((s) => s[0])
-                .slice(0, 2)
-                .join('')
-                .toUpperCase();
-              return (
-                <li key={a.email} className="flex items-center gap-4 px-5 py-4">
-                  {a.avatar ? (
-                    <img
-                      src={a.avatar}
-                      alt=""
-                      className="w-9 h-9 rounded-full object-cover"
-                    />
-                  ) : (
-                    <span className="w-9 h-9 rounded-full bg-secondary text-secondary-foreground text-xs font-medium flex items-center justify-center">
-                      {initials}
-                    </span>
-                  )}
-                  <div className="flex-1 min-w-0">
-                    <div className="font-medium text-foreground truncate">{a.name}</div>
-                    <div className="text-xs text-muted-foreground truncate">{a.email}</div>
-                  </div>
-                  <div className="flex items-center gap-1.5 text-xs text-muted-foreground">
-                    <UserCheck className="w-3.5 h-3.5" />
-                    Responsable
-                  </div>
-                  <div className="text-xs font-mono text-muted-foreground">
-                    {a.tasks} tâche{a.tasks > 1 ? 's' : ''}
-                  </div>
-                </li>
-              );
-            })}
-          </ul>
-        )}
-        <p className="text-[11px] text-muted-foreground mt-4 leading-relaxed">
-          Pour modifier les responsables, ouvrez la tâche concernée dans l'onglet « Tâches » et
-          changez l'assignation. Les responsables accèdent au portail via le même lien : sans
-          mot de passe, ils ne peuvent que valider leurs propres tâches, commenter et attacher
-          des fichiers.
-        </p>
-      </div>
+      <MembersManager project={project} tasks={tasks} onSave={onProjectSave} />
     </div>
   );
 }

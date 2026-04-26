@@ -10,7 +10,10 @@ import { Button } from '@/components/ui/button';
 const ICON_OPTIONS = [
   'Link2', 'BookOpen', 'Folder', 'Globe', 'Sparkles', 'Star',
   'Zap', 'Briefcase', 'Image', 'Video', 'Music', 'MessageCircle',
+  'TrendingUp', 'CalendarRange', 'FileText', 'HelpCircle', 'StickyNote',
 ];
+
+const SYSTEM_TYPES = ['progress', 'key_dates', 'documents', 'resources', 'faq'];
 
 function makeId() {
   return `tile_${Math.random().toString(36).slice(2, 9)}`;
@@ -18,6 +21,9 @@ function makeId() {
 
 export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
   const editing = !!tile;
+  const isSystem = editing && SYSTEM_TYPES.includes(tile.type);
+  const supportsUrl = isSystem ? tile.type === 'progress' : true;
+
   const [step, setStep] = useState('choose'); // 'choose' | 'form'
   const [type, setType] = useState('link');
   const [label, setLabel] = useState('');
@@ -57,16 +63,32 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
     e.preventDefault();
     if (!label.trim()) return;
     if (type === 'link' && !url.trim()) return;
-    onSubmit({
+
+    const patch = {
+      ...(tile || {}),
       id: tile?.id || makeId(),
       type,
       label: label.trim(),
-      url: type === 'link' ? url.trim() : undefined,
-      content: type === 'note' ? content : undefined,
-      display_inline: type === 'note' ? displayInline : undefined,
       icon,
       variant: tile?.variant || 'default',
-    });
+    };
+
+    if (type === 'link') {
+      patch.url = url.trim();
+      delete patch.content;
+      delete patch.display_inline;
+    } else if (type === 'note') {
+      patch.content = content;
+      patch.display_inline = displayInline;
+      delete patch.url;
+    } else if (isSystem) {
+      // System tile: keep type, allow url for 'progress'
+      if (type === 'progress') {
+        patch.url = url.trim() || undefined;
+      }
+    }
+
+    onSubmit(patch);
     onClose();
   };
 
@@ -116,16 +138,16 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
                 autoFocus
                 value={label}
                 onChange={(e) => setLabel(e.target.value)}
-                placeholder={type === 'link' ? 'Drive partagé' : 'Note importante'}
+                placeholder={type === 'link' ? 'Drive partagé' : 'Titre de la tuile'}
                 className="mt-1.5"
                 required
               />
             </div>
 
-            {type === 'link' && (
+            {(type === 'link' || (isSystem && supportsUrl)) && (
               <div>
                 <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                  URL
+                  {type === 'progress' ? 'Lien vers le site (optionnel)' : 'URL'}
                 </label>
                 <Input
                   type="url"
@@ -133,8 +155,13 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
                   onChange={(e) => setUrl(e.target.value)}
                   placeholder="https://…"
                   className="mt-1.5 font-mono text-sm"
-                  required
+                  required={type === 'link'}
                 />
+                {type === 'progress' && (
+                  <p className="text-[11px] text-muted-foreground mt-1">
+                    Affiché en haut de la tuile « Avancement » comme bouton « Voir le site ».
+                  </p>
+                )}
               </div>
             )}
 
@@ -163,34 +190,37 @@ export default function CustomTileDialog({ open, onClose, onSubmit, tile }) {
                       Afficher le contenu directement
                     </span>
                     <span className="block text-[11px] text-muted-foreground mt-0.5">
-                      La note sera lisible sans cliquer (occupe deux colonnes).
+                      La note sera lisible sans cliquer.
                     </span>
                   </span>
                 </label>
               </>
             )}
 
-            <div>
-              <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
-                Icône
-              </label>
-              <div className="mt-1.5 flex flex-wrap gap-1.5">
-                {ICON_OPTIONS.map((name) => (
-                  <button
-                    key={name}
-                    type="button"
-                    onClick={() => setIcon(name)}
-                    className={`px-2 py-1 rounded-md border text-[11px] font-mono transition ${
-                      icon === name
-                        ? 'border-foreground bg-foreground text-background'
-                        : 'border-border text-muted-foreground hover:border-foreground/40'
-                    }`}
-                  >
-                    {name}
-                  </button>
-                ))}
+            {/* No icon picker for 'progress' (it has a custom design) */}
+            {type !== 'progress' && (
+              <div>
+                <label className="text-xs font-medium text-muted-foreground uppercase tracking-wide">
+                  Icône
+                </label>
+                <div className="mt-1.5 flex flex-wrap gap-1.5">
+                  {ICON_OPTIONS.map((name) => (
+                    <button
+                      key={name}
+                      type="button"
+                      onClick={() => setIcon(name)}
+                      className={`px-2 py-1 rounded-md border text-[11px] font-mono transition ${
+                        icon === name
+                          ? 'border-foreground bg-foreground text-background'
+                          : 'border-border text-muted-foreground hover:border-foreground/40'
+                      }`}
+                    >
+                      {name}
+                    </button>
+                  ))}
+                </div>
               </div>
-            </div>
+            )}
 
             <DialogFooter className="gap-2">
               {!editing && (

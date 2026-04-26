@@ -3,7 +3,7 @@ import ReactMarkdown from 'react-markdown';
 import {
   Link2, BookOpen, Folder, Globe, Sparkles, Star, Zap, Briefcase,
   Image, Video, Music, MessageCircle, StickyNote,
-  Trash2, Edit3, ExternalLink,
+  Trash2, Edit3, ExternalLink, GripVertical, Maximize2, Minimize2,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 
@@ -12,7 +12,54 @@ const ICONS = {
   Image, Video, Music, MessageCircle, StickyNote,
 };
 
-export default function CustomTile({ tile, onClick, onEdit, onDelete, isAdmin }) {
+function AdminControls({ tile, onEdit, onDelete, onResize, dragHandleProps }) {
+  return (
+    <>
+      <div
+        {...(dragHandleProps || {})}
+        onClick={(e) => e.stopPropagation()}
+        className="absolute top-2 left-2 p-1.5 rounded-full bg-background/95 border border-border opacity-0 group-hover:opacity-100 transition-opacity cursor-grab active:cursor-grabbing text-muted-foreground hover:text-foreground"
+        title="Déplacer"
+      >
+        <GripVertical className="w-3 h-3" />
+      </div>
+      <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onResize?.();
+          }}
+          className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
+          title={tile.width === 2 ? 'Réduire' : 'Agrandir'}
+        >
+          {tile.width === 2 ? <Minimize2 className="w-3 h-3" /> : <Maximize2 className="w-3 h-3" />}
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onEdit?.();
+          }}
+          className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
+          title="Modifier"
+        >
+          <Edit3 className="w-3 h-3" />
+        </button>
+        <button
+          onClick={(e) => {
+            e.stopPropagation();
+            onDelete?.();
+          }}
+          className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+          title="Supprimer"
+        >
+          <Trash2 className="w-3 h-3" />
+        </button>
+      </div>
+    </>
+  );
+}
+
+export default function CustomTile({ tile, onClick, onEdit, onDelete, onResize, isAdmin, dragHandleProps }) {
   const Icon = ICONS[tile.icon] || (tile.type === 'note' ? StickyNote : Link2);
   const isAccent = tile.variant === 'accent';
   const isInlineNote = tile.type === 'note' && tile.display_inline;
@@ -22,7 +69,7 @@ export default function CustomTile({ tile, onClick, onEdit, onDelete, isAdmin })
     return (
       <div
         className={cn(
-          'relative group col-span-2 p-4 rounded-2xl border',
+          'relative group p-4 rounded-2xl border h-full',
           isAccent ? 'bg-accent border-transparent' : 'bg-card border-border'
         )}
       >
@@ -43,33 +90,24 @@ export default function CustomTile({ tile, onClick, onEdit, onDelete, isAdmin })
         )}
 
         {isAdmin && (
-          <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-            <button
-              onClick={onEdit}
-              className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
-              title="Modifier"
-            >
-              <Edit3 className="w-3 h-3" />
-            </button>
-            <button
-              onClick={onDelete}
-              className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-              title="Supprimer"
-            >
-              <Trash2 className="w-3 h-3" />
-            </button>
-          </div>
+          <AdminControls
+            tile={tile}
+            onEdit={onEdit}
+            onDelete={onDelete}
+            onResize={onResize}
+            dragHandleProps={dragHandleProps}
+          />
         )}
       </div>
     );
   }
 
   return (
-    <div className="relative group">
+    <div className="relative group h-full">
       <button
         onClick={onClick}
         className={cn(
-          'w-full flex flex-col justify-between p-4 rounded-2xl border text-left transition-all hover:shadow-sm hover:-translate-y-0.5',
+          'w-full h-full flex flex-col justify-between p-4 rounded-2xl border text-left transition-all hover:shadow-sm hover:-translate-y-0.5',
           isAccent
             ? 'bg-accent border-transparent hover:bg-accent/80'
             : 'bg-card border-border hover:border-foreground/30'
@@ -94,28 +132,13 @@ export default function CustomTile({ tile, onClick, onEdit, onDelete, isAdmin })
       </button>
 
       {isAdmin && (
-        <div className="absolute top-2 right-2 flex gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onEdit?.();
-            }}
-            className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-muted text-muted-foreground hover:text-foreground"
-            title="Modifier"
-          >
-            <Edit3 className="w-3 h-3" />
-          </button>
-          <button
-            onClick={(e) => {
-              e.stopPropagation();
-              onDelete?.();
-            }}
-            className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-            title="Supprimer"
-          >
-            <Trash2 className="w-3 h-3" />
-          </button>
-        </div>
+        <AdminControls
+          tile={tile}
+          onEdit={onEdit}
+          onDelete={onDelete}
+          onResize={onResize}
+          dragHandleProps={dragHandleProps}
+        />
       )}
     </div>
   );

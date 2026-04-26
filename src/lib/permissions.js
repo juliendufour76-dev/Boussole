@@ -1,6 +1,7 @@
 // Permissions for the no-auth client portal.
-// Admin mode is unlocked with the shared password ("asana") via the Permissions tab.
-// It is persisted in sessionStorage so it lasts only for the session.
+// Two layers:
+// 1) Master admin password ("asana") — bootstrap admin session, persisted in sessionStorage.
+// 2) Per-project member roles (read / edit / admin) — stored on the project entity (members[]).
 
 const ADMIN_PASSWORD = 'asana';
 const ADMIN_KEY = 'portal_admin_unlocked';
@@ -25,9 +26,27 @@ export function lockAdmin() {
   sessionStorage.removeItem(ADMIN_KEY);
 }
 
-// Is the current visitor allowed to fully edit this task?
-// - Admins: yes
-// - Otherwise: only the assignee can toggle "done" / comment / attach. Edits handled separately.
+// --- Project member roles ---
+
+export const ROLES = {
+  read: { label: 'Lecture', description: 'Consulte uniquement.' },
+  edit: { label: 'Édition', description: 'Valide et modifie ses tâches assignées, commente.' },
+  admin: { label: 'Admin', description: 'Tous les droits : tâches, projet, thème, tuiles, permissions.' },
+};
+
+export function getMemberRole(project, identity) {
+  if (!project?.members || !identity?.email) return null;
+  const email = identity.email.trim().toLowerCase();
+  const m = project.members.find((m) => (m.email || '').trim().toLowerCase() === email);
+  return m?.role || null;
+}
+
+// Effective admin: master password OR project-level admin role
+export function isProjectAdmin(project, identity, masterUnlocked) {
+  if (masterUnlocked) return true;
+  return getMemberRole(project, identity) === 'admin';
+}
+
 export function isTaskAssignee(task, identity) {
   if (!task || !identity?.email) return false;
   return (
@@ -36,6 +55,10 @@ export function isTaskAssignee(task, identity) {
   );
 }
 
-export function canToggleTask(task, identity, isAdmin) {
-  return isAdmin || isTaskAssignee(task, identity);
+export function canToggleTask(task, identity, isAdmin, project) {
+  if (isAdmin) return true;
+  const role = getMemberRole(project, identity);
+  if (role === 'read') return false;
+  // edit role can toggle assigned tasks; default behavior
+  return isTaskAssignee(task, identity);
 }
