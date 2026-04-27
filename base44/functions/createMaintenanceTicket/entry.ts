@@ -84,7 +84,14 @@ Deno.serve(async (req) => {
       // Non-blocking
     }
 
-    // Auto-assign agency owner of the site if defined.
+    // Auto-assign: agency owner of the site if defined, otherwise default to Vincent Hébert.
+    const defaultAssigneeEmail = 'vincent.hebert@pumpup.fr';
+    const defaultAssigneeName = 'Vincent Hébert';
+    const assigneeEmail = site.agency_owner_email || defaultAssigneeEmail;
+    const assigneeName =
+      site.agency_owner_name ||
+      (site.agency_owner_email ? site.agency_owner_email.split('@')[0] : defaultAssigneeName);
+
     const created = await base44.asServiceRole.entities.Ticket.create({
       site_id: site.id,
       title,
@@ -94,8 +101,8 @@ Deno.serve(async (req) => {
       page_url,
       requester_name,
       requester_email: String(requester_email).toLowerCase(),
-      assignee_email: site.agency_owner_email || null,
-      assignee_name: site.agency_owner_name || null,
+      assignee_email: assigneeEmail,
+      assignee_name: assigneeName,
       attachments,
       status: 'todo',
       ticket_number: ticketNumber,

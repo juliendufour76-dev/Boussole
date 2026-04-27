@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -9,6 +9,8 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
+import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
+import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
 
 const EMPTY = {
@@ -17,11 +19,13 @@ const EMPTY = {
   client_email: '',
   client_contact_name: '',
   url: '',
+  logo_url: '',
   cms: '',
   builder: '',
   theme: '',
   host: '',
   contract_description: '',
+  monthly_amount: '',
   agency_owner_email: '',
   agency_owner_name: '',
   agency_owner_slack_id: '',
@@ -30,13 +34,26 @@ const EMPTY = {
 };
 
 export default function MaintenanceSites() {
-  const { isAuthenticated, isLoadingAuth } = useAuth();
+  const { user, isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
   const [sites, setSites] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
+  const [fetchingLogo, setFetchingLogo] = useState(false);
+  const [archivesOpen, setArchivesOpen] = useState(false);
+  const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
+
+  const fetchLogo = async () => {
+    if (!form.url) return;
+    setFetchingLogo(true);
+    const res = await base44.functions.invoke('fetchSiteLogo', { url: form.url });
+    setFetchingLogo(false);
+    if (res?.data?.logo_url) {
+      setForm((f) => ({ ...f, logo_url: res.data.logo_url }));
+    }
+  };
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
@@ -66,6 +83,11 @@ export default function MaintenanceSites() {
   const save = async () => {
     if (!form.name) return;
     const payload = { ...form };
+    // Convertir monthly_amount en number ou null
+    payload.monthly_amount =
+      payload.monthly_amount === '' || payload.monthly_amount == null
+        ? null
+        : Number(payload.monthly_amount);
     if (editing === 'new') {
       payload.access_token = generateAccessToken();
       const created = await base44.entities.Site.create(payload);
@@ -76,6 +98,8 @@ export default function MaintenanceSites() {
     }
     setEditing(null);
   };
+
+  const editingSite = editing && editing !== 'new' ? sites.find((s) => s.id === editing) : null;
 
   const remove = async () => {
     if (!confirm('Supprimer ce site et tous ses tickets associés ? (les tickets ne seront pas supprimés)')) return;
@@ -133,19 +157,35 @@ export default function MaintenanceSites() {
                   className="text-left rounded-2xl bg-card border border-border/60 p-5 hover:border-primary/40 hover:shadow-sm transition group"
                 >
                   <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
-                        {site.cms || 'Site web'}
-                      </div>
-                      <h3 className="font-semibold text-foreground leading-tight truncate">
-                        {site.name}
-                      </h3>
-                      {site.client_name && (
-                        <p className="text-xs text-muted-foreground truncate">{site.client_name}</p>
+                    <div className="flex items-start gap-3 flex-1 min-w-0">
+                      {site.logo_url ? (
+                        <img
+                          src={site.logo_url}
+                          alt={site.name}
+                          className="w-9 h-9 rounded-lg object-contain bg-muted border border-border/40 shrink-0"
+                          onError={(e) => {
+                            e.currentTarget.style.display = 'none';
+                          }}
+                        />
+                      ) : (
+                        <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                          <Globe2 className="w-4 h-4 text-muted-foreground" />
+                        </div>
                       )}
+                      <div className="flex-1 min-w-0">
+                        <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
+                          {site.cms || 'Site web'}
+                        </div>
+                        <h3 className="font-semibold text-foreground leading-tight truncate">
+                          {site.name}
+                        </h3>
+                        {site.client_name && (
+                          <p className="text-xs text-muted-foreground truncate">{site.client_name}</p>
+                        )}
+                      </div>
                     </div>
                     {ticketCount(site.id) > 0 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium shrink-0">
                         {ticketCount(site.id)} ouvert{ticketCount(site.id) > 1 ? 's' : ''}
                       </span>
                     )}
@@ -183,13 +223,80 @@ export default function MaintenanceSites() {
             <DialogTitle>{editing === 'new' ? 'Nouveau site' : 'Modifier le site'}</DialogTitle>
           </DialogHeader>
 
+          {/* Bouton archives — uniquement en mode édition */}
+          {editingSite && (
+            <div className="flex items-center gap-3 -mt-2 pb-2">
+              <Button
+                variant="outline"
+                size="sm"
+                onClick={() => setArchivesOpen(true)}
+                className="gap-2"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                Consulter les tickets archivés
+              </Button>
+            </div>
+          )}
+
           <div className="space-y-4">
+            {/* Logo + URL */}
+            <div className="flex items-start gap-4">
+              <div className="shrink-0">
+                <label className="text-xs font-medium text-muted-foreground">Logo</label>
+                <div className="mt-1 w-20 h-20 rounded-xl border border-border bg-muted flex items-center justify-center overflow-hidden">
+                  {form.logo_url ? (
+                    <img
+                      src={form.logo_url}
+                      alt="logo"
+                      className="w-full h-full object-contain"
+                      onError={(e) => {
+                        e.currentTarget.style.display = 'none';
+                      }}
+                    />
+                  ) : (
+                    <ImageIcon className="w-6 h-6 text-muted-foreground" />
+                  )}
+                </div>
+              </div>
+              <div className="flex-1 space-y-3">
+                <Field label="URL principale">
+                  <div className="flex gap-2">
+                    <Input
+                      value={form.url}
+                      onChange={(e) => setForm({ ...form, url: e.target.value })}
+                      placeholder="https://…"
+                    />
+                    <Button
+                      type="button"
+                      variant="outline"
+                      onClick={fetchLogo}
+                      disabled={!form.url || fetchingLogo}
+                      className="gap-2 shrink-0"
+                    >
+                      {fetchingLogo ? (
+                        <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                      ) : (
+                        <ImageIcon className="w-3.5 h-3.5" />
+                      )}
+                      Récupérer le logo
+                    </Button>
+                  </div>
+                </Field>
+                {form.logo_url && (
+                  <button
+                    type="button"
+                    onClick={() => setForm({ ...form, logo_url: '' })}
+                    className="text-[11px] text-muted-foreground hover:text-destructive"
+                  >
+                    Retirer le logo
+                  </button>
+                )}
+              </div>
+            </div>
+
             <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
               <Field label="Nom du projet *">
                 <Input value={form.name} onChange={(e) => setForm({ ...form, name: e.target.value })} />
-              </Field>
-              <Field label="URL principale">
-                <Input value={form.url} onChange={(e) => setForm({ ...form, url: e.target.value })} placeholder="https://…" />
               </Field>
               <Field label="Nom client (entreprise)">
                 <Input value={form.client_name} onChange={(e) => setForm({ ...form, client_name: e.target.value })} />
@@ -221,9 +328,23 @@ export default function MaintenanceSites() {
             <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">
               Contrat & responsable
             </div>
-            <Field label="Descriptif de la prestation">
-              <Input value={form.contract_description} onChange={(e) => setForm({ ...form, contract_description: e.target.value })} placeholder="3h/mois — Tacite reconduction" />
-            </Field>
+            <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
+              <div className="md:col-span-2">
+                <Field label="Descriptif de la prestation">
+                  <Input value={form.contract_description} onChange={(e) => setForm({ ...form, contract_description: e.target.value })} placeholder="3h/mois — Tacite reconduction" />
+                </Field>
+              </div>
+              <Field label="Montant mensuel (€ HT)">
+                <Input
+                  type="number"
+                  min="0"
+                  step="0.01"
+                  value={form.monthly_amount ?? ''}
+                  onChange={(e) => setForm({ ...form, monthly_amount: e.target.value })}
+                  placeholder="150"
+                />
+              </Field>
+            </div>
             <Field label="Date de la dernière intervention">
               <Input type="date" value={form.last_intervention_date || ''} onChange={(e) => setForm({ ...form, last_intervention_date: e.target.value })} />
             </Field>
@@ -257,6 +378,28 @@ export default function MaintenanceSites() {
           </DialogFooter>
         </DialogContent>
       </Dialog>
+
+      <ArchivedTicketsDialog
+        open={archivesOpen}
+        onOpenChange={setArchivesOpen}
+        site={editingSite}
+        onOpenTicket={(t) => {
+          setArchivesOpen(false);
+          setActiveArchivedTicket(t);
+        }}
+      />
+
+      <TicketDetailDrawer
+        ticket={activeArchivedTicket}
+        site={activeArchivedTicket ? sites.find((s) => s.id === activeArchivedTicket.site_id) : null}
+        identity={user ? { name: user.full_name, email: user.email } : null}
+        isAgency={true}
+        onClose={() => setActiveArchivedTicket(null)}
+        onUpdated={(t) => {
+          setTickets((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+          setActiveArchivedTicket(t);
+        }}
+      />
     </MaintenanceShell>
   );
 }

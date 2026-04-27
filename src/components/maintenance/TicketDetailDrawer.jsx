@@ -5,6 +5,8 @@ import { base44 } from '@/api/base44Client';
 import { TICKET_STATUSES, TICKET_PRIORITIES, statusMeta } from '@/lib/maintenance';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+
+const UNASSIGNED_VALUE = '__unassigned__';
 import StatusBadge from './StatusBadge';
 import PriorityBadge from './PriorityBadge';
 import TypeBadge from './TypeBadge';
@@ -15,8 +17,17 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [localTicket, setLocalTicket] = useState(ticket);
+  const [assignableUsers, setAssignableUsers] = useState([]);
 
   useEffect(() => setLocalTicket(ticket), [ticket]);
+
+  // Fetch admins + développeurs pour le sélecteur d'assigné (agency uniquement, une fois ouvert).
+  useEffect(() => {
+    if (!isAgency || !ticket?.id || assignableUsers.length > 0) return;
+    base44.functions.invoke('listAssignableUsers', {}).then((res) => {
+      if (res?.data?.users) setAssignableUsers(res.data.users);
+    });
+  }, [isAgency, ticket?.id, assignableUsers.length]);
 
   useEffect(() => {
     if (!ticket?.id) return;
@@ -226,21 +237,45 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
                       </Select>
                     </div>
                     <div>
-                      <label className="text-[11px] text-muted-foreground">Assigné à (e-mail)</label>
-                      <Input
-                        defaultValue={localTicket.assignee_email || ''}
-                        onBlur={(e) => {
-                          const email = e.target.value.trim();
-                          if (email !== (localTicket.assignee_email || '')) {
+                      <label className="text-[11px] text-muted-foreground">Responsable</label>
+                      <Select
+                        value={localTicket.assignee_email || UNASSIGNED_VALUE}
+                        onValueChange={(v) => {
+                          if (v === UNASSIGNED_VALUE) {
+                            updateField({ assignee_email: null, assignee_name: null });
+                          } else {
+                            const u = assignableUsers.find((x) => x.email === v);
                             updateField({
-                              assignee_email: email || null,
-                              assignee_name: email ? email.split('@')[0] : null,
+                              assignee_email: v,
+                              assignee_name: u?.full_name || v.split('@')[0],
                             });
                           }
                         }}
-                        placeholder="dev@agence.fr"
-                        className="h-9 text-sm"
-                      />
+                      >
+                        <SelectTrigger className="h-9 text-sm">
+                          <SelectValue placeholder="Choisir un responsable" />
+                        </SelectTrigger>
+                        <SelectContent>
+                          <SelectItem value={UNASSIGNED_VALUE}>
+                            <span className="italic text-muted-foreground">Non assigné</span>
+                          </SelectItem>
+                          {assignableUsers.map((u) => (
+                            <SelectItem key={u.email} value={u.email}>
+                              {u.full_name}{' '}
+                              <span className="text-[10px] text-muted-foreground">
+                                · {u.role === 'admin' ? 'Admin' : 'Dev'}
+                              </span>
+                            </SelectItem>
+                          ))}
+                          {/* Afficher l'assigné actuel s'il n'est plus dans la liste (rôle changé) */}
+                          {localTicket.assignee_email &&
+                            !assignableUsers.find((u) => u.email === localTicket.assignee_email) && (
+                              <SelectItem value={localTicket.assignee_email}>
+                                {localTicket.assignee_name || localTicket.assignee_email}
+                              </SelectItem>
+                            )}
+                        </SelectContent>
+                      </Select>
                     </div>
                     <div>
                       <label className="text-[11px] text-muted-foreground">Échéance</label>

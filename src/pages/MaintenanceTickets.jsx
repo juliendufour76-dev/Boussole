@@ -52,8 +52,10 @@ export default function MaintenanceTickets() {
     return unsub;
   }, [isAuthenticated]);
 
+  // Le Kanban masque les tickets validés (archivés) — ils restent accessibles via la fiche site.
   const filtered = useMemo(() => {
     return tickets.filter((t) => {
+      if (t.status === 'validated') return false;
       if (siteFilter !== 'all' && t.site_id !== siteFilter) return false;
       if (!search) return true;
       const q = search.toLowerCase();
@@ -64,6 +66,20 @@ export default function MaintenanceTickets() {
       );
     });
   }, [tickets, search, siteFilter]);
+
+  const handleMoveTicket = async (ticketId, newStatus) => {
+    // Optimistic update
+    setTickets((prev) =>
+      prev.map((t) => (t.id === ticketId ? { ...t, status: newStatus } : t))
+    );
+    await base44.functions.invoke('updateTicketStatus', {
+      ticket_id: ticketId,
+      patch: { status: newStatus },
+      actor_name: user?.full_name || user?.email,
+      actor_email: user?.email,
+      actor_type: 'agency',
+    });
+  };
 
   const activeSite = activeTicket
     ? sites.find((s) => s.id === activeTicket.site_id) || null
@@ -134,7 +150,12 @@ export default function MaintenanceTickets() {
               </p>
             </div>
           ) : (
-            <TicketKanban tickets={filtered} sites={sites} onOpenTicket={setActiveTicket} />
+            <TicketKanban
+              tickets={filtered}
+              sites={sites}
+              onOpenTicket={setActiveTicket}
+              onMoveTicket={handleMoveTicket}
+            />
           )}
         </motion.div>
       </div>

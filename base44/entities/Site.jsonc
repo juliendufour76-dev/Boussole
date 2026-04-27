@@ -21,6 +21,10 @@
       "type": "string",
       "description": "URL principale du site"
     },
+    "logo_url": {
+      "type": "string",
+      "description": "URL du logo / favicon r\u00e9cup\u00e9r\u00e9 depuis la home page du site"
+    },
     "launch_date": {
       "type": "string",
       "format": "date",
@@ -40,6 +44,10 @@
     "contract_description": {
       "type": "string",
       "description": "Forfait, type de maintenance (ex: AS de Pic - 3h/mois)"
+    },
+    "monthly_amount": {
+      "type": "number",
+      "description": "Montant mensuel de la prestation (\u20ac HT)"
     },
     "last_intervention_date": {
       "type": "string",
