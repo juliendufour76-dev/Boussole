@@ -1,0 +1,19 @@
+{
+  "name": "User",
+  "type": "object",
+  "properties": {
+    "role": {
+      "type": "string",
+      "description": "R\u00f4le de l'utilisateur dans l'application",
+      "enum": [
+        "admin",
+        "user",
+        "developpeur",
+        "traffic_manager"
+      ]
+    }
+  },
+  "required": [
+    "role"
+  ]
+}

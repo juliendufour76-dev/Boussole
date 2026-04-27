@@ -1,0 +1,58 @@
+/* ============================================================
+   Maintenance Pump up — thème scopé
+   Noir & blanc avec accentuation vert forêt (#1f4d3a)
+   Appliqué uniquement sur les éléments imbriqués dans
+   .maintenance-theme (back-office uniquement).
+   ============================================================ */
+
+.maintenance-theme {
+  /* Base */
+  --background: 0 0% 100%;            /* blanc pur */
+  --foreground: 0 0% 8%;              /* noir profond */
+
+  --card: 0 0% 100%;
+  --card-foreground: 0 0% 8%;
+
+  --popover: 0 0% 100%;
+  --popover-foreground: 0 0% 8%;
+
+  /* Accent — vert forêt */
+  --primary: 152 42% 22%;             /* #1f4d3a */
+  --primary-foreground: 0 0% 100%;
+
+  --secondary: 0 0% 96%;
+  --secondary-foreground: 0 0% 8%;
+
+  --muted: 0 0% 96%;
+  --muted-foreground: 0 0% 40%;
+
+  --accent: 152 30% 94%;              /* vert très pâle pour highlights */
+  --accent-foreground: 152 42% 18%;
+
+  --destructive: 0 70% 45%;
+  --destructive-foreground: 0 0% 100%;
+
+  --warning: 35 90% 50%;
+  --warning-foreground: 0 0% 8%;
+
+  --success: 152 42% 30%;
+  --success-foreground: 0 0% 100%;
+
+  --border: 0 0% 90%;
+  --input: 0 0% 90%;
+  --ring: 152 42% 22%;
+
+  --brand: 152 42% 22%;
+  --brand-foreground: 0 0% 100%;
+
+  --gold: 35 90% 50%;
+
+  --chart-1: 152 42% 22%;
+  --chart-2: 0 0% 20%;
+  --chart-3: 152 30% 45%;
+  --chart-4: 0 0% 60%;
+  --chart-5: 152 50% 60%;
+
+  background-color: hsl(var(--background));
+  color: hsl(var(--foreground));
+}

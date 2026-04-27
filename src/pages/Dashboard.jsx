@@ -28,11 +28,15 @@ export default function Dashboard() {
       setLoading(true);
       const all = await base44.entities.Project.list('-updated_date', 200);
       const email = (user.email || '').toLowerCase();
-      const accessible = all.filter((p) => {
-        if (p.created_by && p.created_by.toLowerCase() === email) return true;
-        const members = Array.isArray(p.members) ? p.members : [];
-        return members.some((m) => (m.email || '').toLowerCase() === email);
-      });
+      // Développeurs et admins voient tous les projets
+      const isDevOrAdmin = user.role === 'admin' || user.role === 'developpeur';
+      const accessible = isDevOrAdmin
+        ? all
+        : all.filter((p) => {
+            if (p.created_by && p.created_by.toLowerCase() === email) return true;
+            const members = Array.isArray(p.members) ? p.members : [];
+            return members.some((m) => (m.email || '').toLowerCase() === email);
+          });
       setProjects(accessible);
 
       const taskMap = {};
@@ -130,7 +134,7 @@ export default function Dashboard() {
             </div>
             <div className="min-w-0">
               <div className="font-semibold text-foreground flex items-center gap-1.5">
-                Maintenance
+                Maintenance Pump up
                 <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition" />
               </div>
               <div className="text-xs text-muted-foreground">

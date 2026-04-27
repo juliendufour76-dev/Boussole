@@ -102,7 +102,7 @@ export default function MaintenanceSites() {
           <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
             <div>
               <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
-                Maintenance
+                Maintenance Pump up
               </div>
               <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
                 Annuaire des sites
