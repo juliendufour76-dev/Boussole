@@ -39,17 +39,13 @@ export default function ProjectCard({ project, tasks = [], onClick }) {
   }, [tasks]);
 
   const dDay = daysUntil(project.delivery_date);
-  const accentColor = project.color || '#f75126';
+  const accentColor = project.color || 'hsl(var(--primary))';
 
   return (
     <motion.button
       whileHover={{ y: -2 }}
       onClick={onClick}
-      className="group text-left rounded-2xl p-5 border transition-all hover:shadow-md w-full"
-      style={{
-        background: '#ffffff',
-        borderColor: 'rgba(17, 35, 49, 0.08)',
-      }}
+      className="group text-left rounded-2xl p-5 border border-border/60 bg-card transition-all hover:shadow-md hover:border-primary/40 w-full"
     >
       <div className="flex items-start justify-between gap-3 mb-4">
         <div className="flex items-center gap-2.5 min-w-0">
@@ -57,108 +53,61 @@ export default function ProjectCard({ project, tasks = [], onClick }) {
             className="w-2.5 h-2.5 rounded-full shrink-0"
             style={{ background: accentColor }}
           />
-          <span
-            className="text-[10px] uppercase tracking-[0.15em] font-medium"
-            style={{ color: '#112331', opacity: 0.5 }}
-          >
+          <span className="text-[10px] uppercase tracking-[0.15em] font-medium text-muted-foreground">
             {STATUS_LABELS[project.status] || project.status}
           </span>
         </div>
-        <ArrowUpRight
-          className="w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity"
-          style={{ color: '#f75126' }}
-        />
+        <ArrowUpRight className="w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
       </div>
 
-      <h3
-        className="font-serif text-2xl leading-tight mb-1"
-        style={{ color: '#112331' }}
-      >
+      <h3 className="text-2xl font-semibold leading-tight mb-1 text-foreground">
         {project.name}
       </h3>
       {project.client_name && (
-        <p className="text-sm mb-5" style={{ color: '#112331', opacity: 0.6 }}>
-          {project.client_name}
-        </p>
+        <p className="text-sm mb-5 text-muted-foreground">{project.client_name}</p>
       )}
 
       {/* Stats grid */}
       <div className="grid grid-cols-3 gap-2 mb-4">
-        <div
-          className="rounded-xl p-3 border"
-          style={{ background: '#efeae2', borderColor: 'rgba(17, 35, 49, 0.06)' }}
-        >
-          <div
-            className="text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1"
-            style={{ color: '#112331', opacity: 0.55 }}
-          >
+        <div className="rounded-xl p-3 border border-border/40 bg-background">
+          <div className="text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1 text-muted-foreground">
             <Circle className="w-2.5 h-2.5" /> En cours
           </div>
-          <div
-            className="font-serif text-xl"
-            style={{ color: '#112331' }}
-          >
+          <div className="text-xl font-semibold text-foreground">
             {stats.inProgress}
           </div>
         </div>
-        <div
-          className="rounded-xl p-3 border"
-          style={{ background: '#efeae2', borderColor: 'rgba(17, 35, 49, 0.06)' }}
-        >
-          <div
-            className="text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1"
-            style={{ color: '#112331', opacity: 0.55 }}
-          >
+        <div className="rounded-xl p-3 border border-border/40 bg-background">
+          <div className="text-[10px] uppercase tracking-wider mb-1 flex items-center gap-1 text-muted-foreground">
             <CheckCircle2 className="w-2.5 h-2.5" /> Terminées
           </div>
-          <div
-            className="font-serif text-xl"
-            style={{ color: '#112331' }}
-          >
+          <div className="text-xl font-semibold text-foreground">
             {stats.done}
           </div>
         </div>
-        <div
-          className="rounded-xl p-3 border"
-          style={{ background: '#efeae2', borderColor: 'rgba(17, 35, 49, 0.06)' }}
-        >
-          <div
-            className="text-[10px] uppercase tracking-wider mb-1"
-            style={{ color: '#112331', opacity: 0.55 }}
-          >
+        <div className="rounded-xl p-3 border border-border/40 bg-background">
+          <div className="text-[10px] uppercase tracking-wider mb-1 text-muted-foreground">
             Total
           </div>
-          <div
-            className="font-serif text-xl"
-            style={{ color: '#112331' }}
-          >
+          <div className="text-xl font-semibold text-foreground">
             {stats.total}
           </div>
         </div>
       </div>
 
       {/* Delivery date */}
-      <div
-        className="flex items-center justify-between pt-4 border-t text-xs"
-        style={{ borderColor: 'rgba(17, 35, 49, 0.08)' }}
-      >
-        <div className="flex items-center gap-1.5" style={{ color: '#112331', opacity: 0.65 }}>
+      <div className="flex items-center justify-between pt-4 border-t border-border/60 text-xs">
+        <div className="flex items-center gap-1.5 text-muted-foreground">
           <Calendar className="w-3.5 h-3.5" />
           <span>Livraison {formatDate(project.delivery_date)}</span>
         </div>
         {dDay !== null && dDay >= 0 && (
-          <span
-            className="text-[10px] px-2 py-0.5 rounded-full font-medium"
-            style={{ background: '#f75126', color: '#ffffff' }}
-          >
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-primary text-primary-foreground">
             J−{dDay}
           </span>
         )}
         {dDay !== null && dDay < 0 && (
-          <span
-            className="text-[10px] px-2 py-0.5 rounded-full font-medium"
-            style={{ background: 'rgba(17, 35, 49, 0.08)', color: '#112331' }}
-          >
+          <span className="text-[10px] px-2 py-0.5 rounded-full font-medium bg-muted text-foreground">
             Échue
           </span>
         )}

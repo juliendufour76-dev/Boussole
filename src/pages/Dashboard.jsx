@@ -27,7 +27,6 @@ export default function Dashboard() {
     const load = async () => {
       setLoading(true);
       const all = await base44.entities.Project.list('-updated_date', 200);
-      // Filter: user is the creator, or listed in members
       const email = (user.email || '').toLowerCase();
       const accessible = all.filter((p) => {
         if (p.created_by && p.created_by.toLowerCase() === email) return true;
@@ -36,7 +35,6 @@ export default function Dashboard() {
       });
       setProjects(accessible);
 
-      // Load tasks per project (in parallel, lightweight)
       const taskMap = {};
       await Promise.all(
         accessible.map(async (p) => {
@@ -67,50 +65,26 @@ export default function Dashboard() {
 
   if (isLoadingAuth || loading) {
     return (
-      <div
-        className="min-h-screen flex items-center justify-center"
-        style={{ background: '#efeae2' }}
-      >
-        <div
-          className="w-8 h-8 border-2 rounded-full animate-spin"
-          style={{
-            borderColor: 'rgba(17, 35, 49, 0.15)',
-            borderTopColor: '#f75126',
-          }}
-        />
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-2 border-foreground/15 border-t-primary rounded-full animate-spin" />
       </div>
     );
   }
 
   return (
-    <div className="min-h-screen" style={{ background: '#efeae2' }}>
+    <div className="min-h-screen bg-background">
       {/* Header */}
-      <header
-        className="sticky top-0 z-30 border-b backdrop-blur"
-        style={{
-          background: 'rgba(239, 234, 226, 0.85)',
-          borderColor: 'rgba(17, 35, 49, 0.1)',
-        }}
-      >
+      <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85">
         <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div
-              className="w-9 h-9 rounded-xl flex items-center justify-center"
-              style={{ background: '#112331' }}
-            >
-              <Compass className="w-4 h-4" style={{ color: '#f75126' }} />
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-foreground">
+              <Compass className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <div
-                className="font-serif text-lg leading-tight"
-                style={{ color: '#112331' }}
-              >
+              <div className="text-lg font-semibold leading-tight text-foreground">
                 Boussole
               </div>
-              <div
-                className="text-[11px]"
-                style={{ color: '#112331', opacity: 0.55 }}
-              >
+              <div className="text-[11px] text-muted-foreground">
                 {user?.full_name || user?.email}
               </div>
             </div>
@@ -119,8 +93,7 @@ export default function Dashboard() {
             onClick={() => logout()}
             variant="ghost"
             size="sm"
-            className="gap-2 rounded-full"
-            style={{ color: '#112331' }}
+            className="gap-2 rounded-full text-foreground"
           >
             <LogOut className="w-3.5 h-3.5" /> Se déconnecter
           </Button>
@@ -135,16 +108,10 @@ export default function Dashboard() {
         >
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
-              <h1
-                className="font-serif text-4xl md:text-5xl font-light tracking-tight"
-                style={{ color: '#112331' }}
-              >
+              <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
                 Vos projets
               </h1>
-              <p
-                className="mt-2 text-sm"
-                style={{ color: '#112331', opacity: 0.65 }}
-              >
+              <p className="mt-2 text-sm text-muted-foreground">
                 {projects.length} projet{projects.length > 1 ? 's' : ''}{' '}
                 accessible{projects.length > 1 ? 's' : ''}.
               </p>
@@ -152,19 +119,12 @@ export default function Dashboard() {
 
             <div className="flex items-center gap-2">
               <div className="relative">
-                <Search
-                  className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2"
-                  style={{ color: '#112331', opacity: 0.5 }}
-                />
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
                 <Input
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher…"
-                  className="pl-9 h-10 rounded-xl border-0 w-64"
-                  style={{
-                    background: '#ffffff',
-                    color: '#112331',
-                  }}
+                  className="pl-9 h-10 rounded-xl border-0 w-64 bg-card text-foreground"
                 />
               </div>
             </div>
@@ -172,38 +132,20 @@ export default function Dashboard() {
         </motion.div>
 
         {projects.length === 0 ? (
-          <div
-            className="rounded-2xl p-12 text-center border"
-            style={{
-              background: '#ffffff',
-              borderColor: 'rgba(17, 35, 49, 0.08)',
-            }}
-          >
-            <div
-              className="w-12 h-12 rounded-full mx-auto mb-4 flex items-center justify-center"
-              style={{ background: '#efeae2' }}
-            >
-              <Plus className="w-5 h-5" style={{ color: '#112331', opacity: 0.5 }} />
+          <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
+            <div className="w-12 h-12 rounded-full mx-auto mb-4 flex items-center justify-center bg-background">
+              <Plus className="w-5 h-5 text-muted-foreground" />
             </div>
-            <h3
-              className="font-serif text-xl mb-2"
-              style={{ color: '#112331' }}
-            >
+            <h3 className="text-xl font-semibold mb-2 text-foreground">
               Aucun projet pour le moment
             </h3>
-            <p
-              className="text-sm max-w-md mx-auto"
-              style={{ color: '#112331', opacity: 0.6 }}
-            >
+            <p className="text-sm max-w-md mx-auto text-muted-foreground">
               Vous n'avez pas encore de projet associé à votre compte. Demandez à un administrateur
               de vous ajouter en tant que membre.
             </p>
           </div>
         ) : filtered.length === 0 ? (
-          <div
-            className="rounded-2xl p-8 text-center"
-            style={{ color: '#112331', opacity: 0.6 }}
-          >
+          <div className="rounded-2xl p-8 text-center text-muted-foreground">
             Aucun projet ne correspond à « {search} ».
           </div>
         ) : (

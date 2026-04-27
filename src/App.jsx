@@ -40,10 +40,10 @@ const AuthenticatedApp = () => {
   // Show loading spinner while checking app public settings or auth
   if (isLoadingPublicSettings || isLoadingAuth) {
     return (
-      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#efeae2' }}>
+      <div className="fixed inset-0 flex items-center justify-center" style={{ background: '#efe8e0' }}>
         <div
           className="w-8 h-8 border-2 rounded-full animate-spin"
-          style={{ borderColor: 'rgba(17, 35, 49, 0.15)', borderTopColor: '#f75126' }}
+          style={{ borderColor: 'rgba(10, 33, 38, 0.15)', borderTopColor: '#f85126' }}
         />
       </div>
     );
