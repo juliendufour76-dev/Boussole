@@ -411,7 +411,6 @@ export default function MaintenanceSites() {
                 Lien client : {window.location.origin}/maintenance/client?token={form.access_token}
               </div>
             )}
-          </div>
 
             {editing !== 'new' && (
               <div className="pt-2 border-t border-border/60">
