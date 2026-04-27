@@ -168,6 +168,13 @@ export default function ClientPortal() {
     return updated;
   };
 
+  const handleDeleteTask = async (task) => {
+    await base44.entities.Task.delete(task.id);
+    setTasks((prev) => prev.filter((t) => t.id !== task.id));
+    setActiveTask(null);
+    toast({ title: 'Tâche supprimée', description: `« ${task.title} » a été supprimée.` });
+  };
+
   const handleAddTask = async ({ title, section: sectionName }) => {
     const sectionTasks = tasks.filter((t) => (t.section || 'Tâches') === sectionName);
     const nextOrder = sectionTasks.length
@@ -372,6 +379,7 @@ export default function ClientPortal() {
         onClose={() => setActiveTask(null)}
         onUpdated={handleTaskUpdated}
         onSave={handleTaskSave}
+        onDelete={handleDeleteTask}
         isAdmin={isAdmin}
       />
 

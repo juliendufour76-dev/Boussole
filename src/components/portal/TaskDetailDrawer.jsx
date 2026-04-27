@@ -34,7 +34,7 @@ const ACTION_LABEL = {
   commented: 'a commenté',
 };
 
-export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave, isAdmin = false }) {
+export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave, onDelete, isAdmin = false }) {
   const [tab, setTab] = useState('details');
   const [history, setHistory] = useState([]);
   const [editingDesc, setEditingDesc] = useState(false);
@@ -114,9 +114,24 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                 <h2 className="font-serif text-3xl font-light leading-tight">{task.title}</h2>
               )}
             </div>
-            <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition">
-              <X className="w-5 h-5" />
-            </button>
+            <div className="flex items-center gap-1">
+              {isAdmin && onDelete && (
+                <button
+                  onClick={() => {
+                    if (window.confirm(`Supprimer la tâche « ${task.title} » ? Cette action est irréversible.`)) {
+                      onDelete(task);
+                    }
+                  }}
+                  className="p-2 hover:bg-destructive/10 hover:text-destructive rounded-full transition text-muted-foreground"
+                  title="Supprimer la tâche"
+                >
+                  <Trash2 className="w-5 h-5" />
+                </button>
+              )}
+              <button onClick={onClose} className="p-2 hover:bg-muted rounded-full transition">
+                <X className="w-5 h-5" />
+              </button>
+            </div>
           </div>
 
           {/* Tabs */}
