@@ -1,7 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock } from 'lucide-react';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -25,6 +27,7 @@ const EMPTY = {
   theme: '',
   host: '',
   contract_description: '',
+  under_contract: false,
   monthly_amount: '',
   agency_owner_email: '',
   agency_owner_name: '',
@@ -45,6 +48,9 @@ export default function MaintenanceSites() {
   const [archivesOpen, setArchivesOpen] = useState(false);
   const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
   const [linkCopied, setLinkCopied] = useState(false);
+  const [search, setSearch] = useState('');
+  const [contractFilter, setContractFilter] = useState('all'); // all | under | none
+  const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
 
   const copyTicketFormLink = async () => {
     if (!form.access_token) return;
@@ -120,6 +126,26 @@ export default function MaintenanceSites() {
   const ticketCount = (siteId) =>
     tickets.filter((t) => t.site_id === siteId && t.status !== 'validated').length;
 
+  const filteredSites = React.useMemo(() => {
+    let list = [...sites];
+    if (contractFilter === 'under') list = list.filter((s) => s.under_contract);
+    else if (contractFilter === 'none') list = list.filter((s) => !s.under_contract);
+    if (search.trim()) {
+      const q = search.toLowerCase();
+      list = list.filter(
+        (s) =>
+          (s.name || '').toLowerCase().includes(q) ||
+          (s.client_name || '').toLowerCase().includes(q) ||
+          (s.url || '').toLowerCase().includes(q)
+      );
+    }
+    if (sortBy === 'name_asc') list.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
+    else if (sortBy === 'name_desc') list.sort((a, b) => (b.name || '').localeCompare(a.name || ''));
+    else if (sortBy === 'recent')
+      list.sort((a, b) => new Date(b.updated_date || 0) - new Date(a.updated_date || 0));
+    return list;
+  }, [sites, search, contractFilter, sortBy]);
+
   if (isLoadingAuth || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -141,13 +167,61 @@ export default function MaintenanceSites() {
                 Annuaire des sites
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {sites.length} site{sites.length > 1 ? 's' : ''} sous contrat
+                {sites.length} site{sites.length > 1 ? 's' : ''} référencé{sites.length > 1 ? 's' : ''} ·{' '}
+                {sites.filter((s) => s.under_contract).length} sous contrat
               </p>
             </div>
             <Button onClick={openCreate} className="gap-2">
               <Plus className="w-4 h-4" /> Ajouter un site
             </Button>
           </div>
+
+          {/* Filtres */}
+          {sites.length > 0 && (
+            <div className="flex items-center gap-2 flex-wrap mb-5">
+              <div className="relative flex-1 min-w-[220px] max-w-sm">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher un site, un client…"
+                  className="pl-9 h-10"
+                />
+              </div>
+              <Select value={contractFilter} onValueChange={setContractFilter}>
+                <SelectTrigger className="h-10 w-48">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les contrats</SelectItem>
+                  <SelectItem value="under">Sous contrat</SelectItem>
+                  <SelectItem value="none">Sans contrat</SelectItem>
+                </SelectContent>
+              </Select>
+              <Select value={sortBy} onValueChange={setSortBy}>
+                <SelectTrigger className="h-10 w-52">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="name_asc">
+                    <span className="flex items-center gap-2">
+                      <ArrowDownAZ className="w-3.5 h-3.5" /> Nom (A → Z)
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="name_desc">
+                    <span className="flex items-center gap-2">
+                      <ArrowUpAZ className="w-3.5 h-3.5" /> Nom (Z → A)
+                    </span>
+                  </SelectItem>
+                  <SelectItem value="recent">
+                    <span className="flex items-center gap-2">
+                      <Clock className="w-3.5 h-3.5" /> Récemment modifiés
+                    </span>
+                  </SelectItem>
+                </SelectContent>
+              </Select>
+            </div>
+          )}
 
           {sites.length === 0 ? (
             <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
@@ -159,45 +233,59 @@ export default function MaintenanceSites() {
             </div>
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {sites.map((site) => (
+              {filteredSites.map((site) => (
                 <button
                   key={site.id}
                   onClick={() => openEdit(site)}
-                  className="text-left rounded-2xl bg-card border border-border/60 p-5 hover:border-primary/40 hover:shadow-sm transition group"
+                  className="text-left rounded-2xl bg-card border border-border/60 p-5 hover:border-primary/40 hover:shadow-sm transition group relative"
                 >
-                  <div className="flex items-start justify-between gap-2 mb-2">
-                    <div className="flex items-start gap-3 flex-1 min-w-0">
-                      {site.logo_url ? (
-                        <img
-                          src={site.logo_url}
-                          alt={site.name}
-                          className="w-9 h-9 rounded-lg object-contain bg-muted border border-border/40 shrink-0"
-                          onError={(e) => {
-                            e.currentTarget.style.display = 'none';
-                          }}
-                        />
-                      ) : (
-                        <div className="w-9 h-9 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                          <Globe2 className="w-4 h-4 text-muted-foreground" />
-                        </div>
-                      )}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
-                          {site.cms || 'Site web'}
-                        </div>
-                        <h3 className="font-semibold text-foreground leading-tight truncate">
-                          {site.name}
-                        </h3>
-                        {site.client_name && (
-                          <p className="text-xs text-muted-foreground truncate">{site.client_name}</p>
-                        )}
-                      </div>
-                    </div>
+                  {/* Badge contrat en haut à droite */}
+                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
                     {ticketCount(site.id) > 0 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium shrink-0">
+                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
                         {ticketCount(site.id)} ouvert{ticketCount(site.id) > 1 ? 's' : ''}
                       </span>
                     )}
+                    {site.under_contract ? (
+                      <span
+                        title="Sous contrat de maintenance"
+                        className="w-7 h-7 rounded-full flex items-center justify-center bg-green-100 text-green-700"
+                      >
+                        <ShieldCheck className="w-3.5 h-3.5" />
+                      </span>
+                    ) : (
+                      <span
+                        title="Pas de contrat de maintenance"
+                        className="w-7 h-7 rounded-full flex items-center justify-center bg-amber-100 text-amber-700"
+                      >
+                        <AlertTriangle className="w-3.5 h-3.5" />
+                      </span>
+                    )}
+                  </div>
+
+                  <div className="flex items-start gap-3 mb-3 pr-16">
+                    {site.logo_url ? (
+                      <img
+                        src={site.logo_url}
+                        alt={site.name}
+                        className="w-10 h-10 rounded-lg object-contain bg-muted border border-border/40 shrink-0"
+                        onError={(e) => {
+                          e.currentTarget.style.display = 'none';
+                        }}
+                      />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
+                        <Globe2 className="w-4 h-4 text-muted-foreground" />
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
+                        {site.cms || 'Site web'}
+                      </div>
+                      <h3 className="font-semibold text-foreground leading-tight truncate">
+                        {site.name}
+                      </h3>
+                    </div>
                   </div>
                   <div className="space-y-1 text-[11px] text-muted-foreground">
                     {site.url && (
@@ -376,6 +464,30 @@ export default function MaintenanceSites() {
             <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">
               Contrat & responsable
             </div>
+
+            <label className="flex items-start gap-3 rounded-lg border border-border/60 p-3 cursor-pointer hover:bg-muted/40 transition">
+              <Checkbox
+                checked={!!form.under_contract}
+                onCheckedChange={(v) => setForm({ ...form, under_contract: !!v })}
+                className="mt-0.5"
+              />
+              <div className="flex-1">
+                <div className="text-sm font-medium text-foreground flex items-center gap-2">
+                  {form.under_contract ? (
+                    <ShieldCheck className="w-4 h-4 text-green-600" />
+                  ) : (
+                    <AlertTriangle className="w-4 h-4 text-amber-600" />
+                  )}
+                  Client sous contrat de maintenance
+                </div>
+                <div className="text-[11px] text-muted-foreground mt-0.5">
+                  {form.under_contract
+                    ? 'Un badge sécurisé s\'affichera sur la fiche du site.'
+                    : 'Un badge d\'alerte s\'affichera sur la fiche du site.'}
+                </div>
+              </div>
+            </label>
+
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <div className="md:col-span-2">
                 <Field label="Descriptif de la prestation">

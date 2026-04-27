@@ -45,6 +45,11 @@
       "type": "string",
       "description": "Forfait, type de maintenance (ex: AS de Pic - 3h/mois)"
     },
+    "under_contract": {
+      "type": "boolean",
+      "default": false,
+      "description": "Indique si le client est sous contrat de maintenance actif"
+    },
     "monthly_amount": {
       "type": "number",
       "description": "Montant mensuel de la prestation (\u20ac HT)"
