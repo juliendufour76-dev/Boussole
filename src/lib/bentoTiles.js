@@ -38,18 +38,9 @@ export const SYSTEM_TILE_DEFS = {
     system: true,
     order: 3,
   },
-  faq: {
-    id: 'sys_faq',
-    type: 'faq',
-    label: 'FAQ',
-    icon: 'HelpCircle',
-    width: 1,
-    system: true,
-    order: 4,
-  },
 };
 
-export const SYSTEM_TYPES = ['progress', 'key_dates', 'documents', 'resources', 'faq'];
+export const SYSTEM_TYPES = ['progress', 'key_dates', 'documents', 'resources'];
 
 // Ensures every system tile is present in the project's custom_tiles.
 // Returns a sorted, normalized list (system tiles seeded if missing).
