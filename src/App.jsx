@@ -9,6 +9,13 @@ import ClientAccess from '@/pages/ClientAccess';
 import ClientPortal from '@/pages/ClientPortal';
 import TeamAccess from '@/pages/TeamAccess';
 import Dashboard from '@/pages/Dashboard';
+import MaintenanceTickets from '@/pages/MaintenanceTickets';
+import MaintenanceSites from '@/pages/MaintenanceSites';
+import MaintenanceSettings from '@/pages/MaintenanceSettings';
+import MaintenancePublicForm from '@/pages/MaintenancePublicForm';
+import MaintenanceClientAccess from '@/pages/MaintenanceClientAccess';
+import MaintenanceClientPortal from '@/pages/MaintenanceClientPortal';
+import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
 
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
@@ -16,6 +23,11 @@ const AuthenticatedApp = () => {
   // Public client portal routes — no auth required
   const path = window.location.pathname;
   const isPublicClientRoute = path === '/' || path.startsWith('/portail');
+  const isPublicMaintenanceRoute =
+    path === '/maintenance/nouveau-ticket' ||
+    path === '/maintenance/acces' ||
+    path === '/maintenance/client' ||
+    path === '/maintenance/ticket';
   const isLoginRoute = path === '/connexion';
 
   if (isPublicClientRoute) {
@@ -23,6 +35,18 @@ const AuthenticatedApp = () => {
       <Routes>
         <Route path="/" element={<ClientAccess />} />
         <Route path="/portail" element={<ClientPortal />} />
+        <Route path="*" element={<PageNotFound />} />
+      </Routes>
+    );
+  }
+
+  if (isPublicMaintenanceRoute) {
+    return (
+      <Routes>
+        <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
+        <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
+        <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
+        <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
     );
@@ -65,6 +89,13 @@ const AuthenticatedApp = () => {
       <Route path="/" element={<ClientAccess />} />
       <Route path="/projects" element={<Dashboard />} />
       <Route path="/portail" element={<ClientPortal />} />
+      <Route path="/maintenance" element={<MaintenanceTickets />} />
+      <Route path="/maintenance/sites" element={<MaintenanceSites />} />
+      <Route path="/maintenance/settings" element={<MaintenanceSettings />} />
+      <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
+      <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
+      <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
+      <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

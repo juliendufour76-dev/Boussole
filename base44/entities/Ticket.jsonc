@@ -1,0 +1,93 @@
+{
+  "name": "Ticket",
+  "type": "object",
+  "properties": {
+    "site_id": {
+      "type": "string",
+      "description": "ID du Site li\u00e9"
+    },
+    "title": {
+      "type": "string"
+    },
+    "description": {
+      "type": "string"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "bug",
+        "evolution",
+        "info",
+        "other"
+      ],
+      "default": "bug",
+      "description": "Type de demande"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "todo",
+        "in_progress",
+        "waiting_validation",
+        "validated"
+      ],
+      "default": "todo"
+    },
+    "page_url": {
+      "type": "string",
+      "description": "URL de la page concern\u00e9e"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "requester_email": {
+      "type": "string"
+    },
+    "assignee_email": {
+      "type": "string",
+      "description": "Dev assign\u00e9"
+    },
+    "assignee_name": {
+      "type": "string"
+    },
+    "due_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "attachments": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "validated_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "ticket_number": {
+      "type": "number",
+      "description": "Num\u00e9ro lisible (auto-incr\u00e9ment\u00e9 c\u00f4t\u00e9 cr\u00e9ation)"
+    }
+  },
+  "required": [
+    "site_id",
+    "title"
+  ]
+}

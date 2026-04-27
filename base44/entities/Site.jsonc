@@ -1,0 +1,89 @@
+{
+  "name": "Site",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nom du projet / client"
+    },
+    "client_name": {
+      "type": "string"
+    },
+    "client_email": {
+      "type": "string",
+      "description": "E-mail principal du client (utilis\u00e9 pour le lien magique)"
+    },
+    "client_contact_name": {
+      "type": "string",
+      "description": "Nom du responsable c\u00f4t\u00e9 client"
+    },
+    "url": {
+      "type": "string",
+      "description": "URL principale du site"
+    },
+    "launch_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date de mise en ligne"
+    },
+    "agency_owner_email": {
+      "type": "string",
+      "description": "Dev r\u00e9f\u00e9rent c\u00f4t\u00e9 agence (e-mail)"
+    },
+    "agency_owner_name": {
+      "type": "string"
+    },
+    "agency_owner_slack_id": {
+      "type": "string",
+      "description": "ID Slack du dev r\u00e9f\u00e9rent (ex: U01ABC...) pour mention @"
+    },
+    "contract_description": {
+      "type": "string",
+      "description": "Forfait, type de maintenance (ex: AS de Pic - 3h/mois)"
+    },
+    "last_intervention_date": {
+      "type": "string",
+      "format": "date"
+    },
+    "cms": {
+      "type": "string",
+      "description": "WordPress, Shopify, Webflow\u2026"
+    },
+    "builder": {
+      "type": "string",
+      "description": "Elementor, Divi, Oxygen\u2026"
+    },
+    "theme": {
+      "type": "string",
+      "description": "Template / th\u00e8me utilis\u00e9"
+    },
+    "host": {
+      "type": "string",
+      "description": "H\u00e9bergeur"
+    },
+    "critical_plugins": {
+      "type": "string",
+      "description": "Plugins critiques \u00e0 conna\u00eetre"
+    },
+    "notes": {
+      "type": "string",
+      "description": "Notes libres"
+    },
+    "access_token": {
+      "type": "string",
+      "description": "Token d'acc\u00e8s au portail client maintenance"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "archived"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "name"
+  ]
+}

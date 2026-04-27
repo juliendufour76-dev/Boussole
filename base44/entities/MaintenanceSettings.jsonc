@@ -1,0 +1,23 @@
+{
+  "name": "MaintenanceSettings",
+  "type": "object",
+  "properties": {
+    "slack_webhook_url": {
+      "type": "string",
+      "description": "Webhook Slack global pour les notifications de nouveaux tickets"
+    },
+    "slack_channel_label": {
+      "type": "string",
+      "description": "Label affich\u00e9 du canal (ex: #support-maintenance)"
+    },
+    "public_form_enabled": {
+      "type": "boolean",
+      "default": true
+    },
+    "next_ticket_number": {
+      "type": "number",
+      "default": 1
+    }
+  },
+  "required": []
+}

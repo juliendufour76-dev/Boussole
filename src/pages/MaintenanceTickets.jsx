@@ -1,0 +1,203 @@
+import React, { useEffect, useMemo, useState } from 'react';
+import { useNavigate } from 'react-router-dom';
+import { motion } from 'framer-motion';
+import { Plus, Search, LayoutGrid, ListFilter } from 'lucide-react';
+import { base44 } from '@/api/base44Client';
+import { useAuth } from '@/lib/AuthContext';
+import { Button } from '@/components/ui/button';
+import { Input } from '@/components/ui/input';
+import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
+import TicketKanban from '@/components/maintenance/TicketKanban';
+import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
+import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
+
+export default function MaintenanceTickets() {
+  const { user, isAuthenticated, isLoadingAuth } = useAuth();
+  const navigate = useNavigate();
+  const [tickets, setTickets] = useState([]);
+  const [sites, setSites] = useState([]);
+  const [loading, setLoading] = useState(true);
+  const [search, setSearch] = useState('');
+  const [siteFilter, setSiteFilter] = useState('all');
+  const [activeTicket, setActiveTicket] = useState(null);
+  const [createOpen, setCreateOpen] = useState(false);
+
+  useEffect(() => {
+    if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
+  }, [isAuthenticated, isLoadingAuth, navigate]);
+
+  const load = async () => {
+    setLoading(true);
+    const [t, s] = await Promise.all([
+      base44.entities.Ticket.list('-created_date', 500),
+      base44.entities.Site.list('-updated_date', 200),
+    ]);
+    setTickets(t);
+    setSites(s);
+    setLoading(false);
+  };
+
+  useEffect(() => {
+    if (!isAuthenticated) return;
+    load();
+    const unsub = base44.entities.Ticket.subscribe((event) => {
+      if (event.type === 'create') setTickets((prev) => [event.data, ...prev]);
+      else if (event.type === 'update')
+        setTickets((prev) => prev.map((t) => (t.id === event.id ? event.data : t)));
+      else if (event.type === 'delete')
+        setTickets((prev) => prev.filter((t) => t.id !== event.id));
+    });
+    return unsub;
+  }, [isAuthenticated]);
+
+  const filtered = useMemo(() => {
+    return tickets.filter((t) => {
+      if (siteFilter !== 'all' && t.site_id !== siteFilter) return false;
+      if (!search) return true;
+      const q = search.toLowerCase();
+      return (
+        (t.title || '').toLowerCase().includes(q) ||
+        (t.description || '').toLowerCase().includes(q) ||
+        String(t.ticket_number || '').includes(q)
+      );
+    });
+  }, [tickets, search, siteFilter]);
+
+  const activeSite = activeTicket
+    ? sites.find((s) => s.id === activeTicket.site_id) || null
+    : null;
+
+  if (isLoadingAuth || loading) {
+    return (
+      <div className="min-h-screen flex items-center justify-center bg-background">
+        <div className="w-8 h-8 border-2 border-foreground/15 border-t-primary rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <MaintenanceShell>
+      <div className="px-8 py-8">
+        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+          <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
+            <div>
+              <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
+                Maintenance
+              </div>
+              <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
+                Tickets
+              </h1>
+              <p className="mt-2 text-sm text-muted-foreground">
+                {filtered.length} ticket{filtered.length > 1 ? 's' : ''} · vue Kanban
+              </p>
+            </div>
+            <div className="flex items-center gap-2">
+              <div className="relative">
+                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                <Input
+                  value={search}
+                  onChange={(e) => setSearch(e.target.value)}
+                  placeholder="Rechercher…"
+                  className="pl-9 h-10 w-56"
+                />
+              </div>
+              <Select value={siteFilter} onValueChange={setSiteFilter}>
+                <SelectTrigger className="h-10 w-48">
+                  <ListFilter className="w-3.5 h-3.5 mr-1" />
+                  <SelectValue placeholder="Tous les sites" />
+                </SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="all">Tous les sites</SelectItem>
+                  {sites.map((s) => (
+                    <SelectItem key={s.id} value={s.id}>
+                      {s.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+              <Button onClick={() => setCreateOpen(true)} className="gap-2">
+                <Plus className="w-4 h-4" /> Nouveau ticket
+              </Button>
+            </div>
+          </div>
+
+          {tickets.length === 0 ? (
+            <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
+              <LayoutGrid className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
+              <h3 className="text-xl font-semibold mb-2 text-foreground">Aucun ticket</h3>
+              <p className="text-sm text-muted-foreground max-w-md mx-auto">
+                {sites.length === 0
+                  ? "Commencez par ajouter un site dans l'annuaire, puis créez votre premier ticket."
+                  : 'Créez votre premier ticket pour commencer.'}
+              </p>
+            </div>
+          ) : (
+            <TicketKanban tickets={filtered} sites={sites} onOpenTicket={setActiveTicket} />
+          )}
+        </motion.div>
+      </div>
+
+      <TicketDetailDrawer
+        ticket={activeTicket}
+        site={activeSite}
+        identity={user ? { name: user.full_name, email: user.email } : null}
+        isAgency={true}
+        onClose={() => setActiveTicket(null)}
+        onUpdated={(t) => setTickets((prev) => prev.map((x) => (x.id === t.id ? t : x)))}
+      />
+
+      <Dialog open={createOpen} onOpenChange={setCreateOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Nouveau ticket</DialogTitle>
+          </DialogHeader>
+          {sites.length === 0 ? (
+            <div className="text-sm text-muted-foreground">
+              Ajoutez d'abord au moins un site.
+            </div>
+          ) : (
+            <CreateTicketWithSiteSelect
+              sites={sites}
+              user={user}
+              onSubmitted={() => {
+                setCreateOpen(false);
+              }}
+            />
+          )}
+        </DialogContent>
+      </Dialog>
+    </MaintenanceShell>
+  );
+}
+
+function CreateTicketWithSiteSelect({ sites, user, onSubmitted }) {
+  const [siteId, setSiteId] = useState(sites[0]?.id || '');
+  return (
+    <div className="space-y-4">
+      <div>
+        <label className="text-xs font-medium text-muted-foreground">Site concerné *</label>
+        <Select value={siteId} onValueChange={setSiteId}>
+          <SelectTrigger className="h-10 mt-1">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent>
+            {sites.map((s) => (
+              <SelectItem key={s.id} value={s.id}>
+                {s.name}
+              </SelectItem>
+            ))}
+          </SelectContent>
+        </Select>
+      </div>
+      <TicketSubmitForm
+        siteId={siteId}
+        defaultEmail={user?.email || ''}
+        defaultName={user?.full_name || ''}
+        showRgpd={false}
+        onSubmitted={onSubmitted}
+      />
+    </div>
+  );
+}
