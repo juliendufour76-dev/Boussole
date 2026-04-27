@@ -62,7 +62,9 @@ const AuthenticatedApp = () => {
   // Authenticated team member routes
   return (
     <Routes>
+      <Route path="/" element={<ClientAccess />} />
       <Route path="/projects" element={<Dashboard />} />
+      <Route path="/portail" element={<ClientPortal />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );
