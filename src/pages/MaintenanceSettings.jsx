@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Slack, Save } from 'lucide-react';
+import { Slack, Save, Bot } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -23,23 +23,32 @@ export default function MaintenanceSettings() {
   useEffect(() => {
     if (!isAuthenticated) return;
     base44.entities.MaintenanceSettings.list().then((list) => {
-      setSettings(list[0] || { slack_webhook_url: '', slack_channel_label: '' });
+      setSettings(list[0] || {
+        slack_webhook_url: '',
+        slack_channel_label: '',
+        slack_bot_channel_id: '',
+        slack_bot_username: 'Pump up Maintenance',
+        slack_bot_icon_emoji: ':wrench:',
+      });
       setLoading(false);
     });
   }, [isAuthenticated]);
 
   const save = async () => {
     setSaving(true);
+    const payload = {
+      slack_webhook_url: settings.slack_webhook_url || null,
+      slack_channel_label: settings.slack_channel_label || null,
+      slack_bot_channel_id: settings.slack_bot_channel_id || null,
+      slack_bot_username: settings.slack_bot_username || null,
+      slack_bot_icon_emoji: settings.slack_bot_icon_emoji || null,
+    };
     if (settings.id) {
-      const updated = await base44.entities.MaintenanceSettings.update(settings.id, {
-        slack_webhook_url: settings.slack_webhook_url || null,
-        slack_channel_label: settings.slack_channel_label || null,
-      });
+      const updated = await base44.entities.MaintenanceSettings.update(settings.id, payload);
       setSettings(updated);
     } else {
       const created = await base44.entities.MaintenanceSettings.create({
-        slack_webhook_url: settings.slack_webhook_url || null,
-        slack_channel_label: settings.slack_channel_label || null,
+        ...payload,
         public_form_enabled: true,
         next_ticket_number: 1,
       });
@@ -92,6 +101,52 @@ export default function MaintenanceSettings() {
               placeholder="#support-maintenance"
               className="h-10 mt-1"
             />
+          </div>
+          <Button onClick={save} disabled={saving} className="gap-2">
+            <Save className="w-4 h-4" /> Enregistrer
+          </Button>
+        </div>
+
+        <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4 mb-6">
+          <div className="flex items-center gap-2 text-foreground font-medium">
+            <Bot className="w-4 h-4" /> Slack Bot — Pump up Maintenance
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Le bot publie automatiquement <strong>chaque nouveau ticket client</strong> et un{' '}
+            <strong>résumé hebdomadaire</strong> des tickets terminés (chaque lundi 9h) dans le canal indiqué.
+            Pour un canal privé, invitez le bot avec <code className="text-[11px] bg-muted px-1 rounded">/invite @Pump up Maintenance</code>.
+          </p>
+          <div>
+            <label className="text-xs font-medium text-muted-foreground">ID du canal Slack</label>
+            <Input
+              value={settings?.slack_bot_channel_id || ''}
+              onChange={(e) => setSettings({ ...settings, slack_bot_channel_id: e.target.value })}
+              placeholder="C0123ABCDEF"
+              className="h-10 mt-1 font-mono text-xs"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Récupérez l'ID en cliquant sur le canal dans Slack → en bas du panneau d'infos.
+            </p>
+          </div>
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Nom affiché du bot</label>
+              <Input
+                value={settings?.slack_bot_username || ''}
+                onChange={(e) => setSettings({ ...settings, slack_bot_username: e.target.value })}
+                placeholder="Pump up Maintenance"
+                className="h-10 mt-1"
+              />
+            </div>
+            <div>
+              <label className="text-xs font-medium text-muted-foreground">Emoji icône</label>
+              <Input
+                value={settings?.slack_bot_icon_emoji || ''}
+                onChange={(e) => setSettings({ ...settings, slack_bot_icon_emoji: e.target.value })}
+                placeholder=":wrench:"
+                className="h-10 mt-1"
+              />
+            </div>
           </div>
           <Button onClick={save} disabled={saving} className="gap-2">
             <Save className="w-4 h-4" /> Enregistrer

@@ -113,12 +113,13 @@ Deno.serve(async (req) => {
       attachments,
     });
 
-    // Slack notification (best effort)
+    const portalUrl = buildPortalUrl(req, created.id);
+
+    // Slack webhook notification (legacy, best effort)
     try {
       const settingsList = await base44.asServiceRole.entities.MaintenanceSettings.list();
       const webhook = settingsList[0]?.slack_webhook_url;
       if (webhook) {
-        const portalUrl = buildPortalUrl(req, created.id);
         const mention = site.agency_owner_slack_id ? ` <@${site.agency_owner_slack_id}>` : '';
         const text =
           `🚨 *Nouveau Ticket #${ticketNumber || ''}* : ${escape(title)}${mention}\n` +
@@ -134,7 +135,27 @@ Deno.serve(async (req) => {
         });
       }
     } catch (e) {
-      console.error('Slack notify failed:', e?.message);
+      console.error('Slack webhook notify failed:', e?.message);
+    }
+
+    // Slack Bot notification (best effort)
+    try {
+      await base44.asServiceRole.functions.invoke('notifyNewTicketSlackBot', {
+        ticket_id: created.id,
+        ticket_number: ticketNumber,
+        title,
+        type,
+        priority,
+        site_name: site.name,
+        site_url: site.url,
+        requester_name,
+        requester_email,
+        page_url,
+        portal_url: portalUrl,
+        agency_owner_slack_id: site.agency_owner_slack_id,
+      });
+    } catch (e) {
+      console.error('Slack bot notify failed:', e?.message);
     }
 
     return Response.json({

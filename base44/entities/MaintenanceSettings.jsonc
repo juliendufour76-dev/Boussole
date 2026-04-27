@@ -4,11 +4,25 @@
   "properties": {
     "slack_webhook_url": {
       "type": "string",
-      "description": "Webhook Slack global pour les notifications de nouveaux tickets"
+      "description": "Webhook Slack global pour les notifications de nouveaux tickets (legacy)"
     },
     "slack_channel_label": {
       "type": "string",
       "description": "Label affich\u00e9 du canal (ex: #support-maintenance)"
+    },
+    "slack_bot_channel_id": {
+      "type": "string",
+      "description": "ID du canal Slack (ex: C0123ABC) o\u00f9 le bot Pump up publie les notifications"
+    },
+    "slack_bot_username": {
+      "type": "string",
+      "description": "Nom d'affichage du bot Slack",
+      "default": "Pump up Maintenance"
+    },
+    "slack_bot_icon_emoji": {
+      "type": "string",
+      "description": "Emoji ic\u00f4ne du bot (ex: :wrench:)",
+      "default": ":wrench:"
     },
     "public_form_enabled": {
       "type": "boolean",
