@@ -63,6 +63,17 @@ export default function Dashboard() {
     }
   };
 
+  const handleArchiveToggle = async (project) => {
+    const newStatus = project.status === 'archived' ? 'active' : 'archived';
+    const updated = await base44.entities.Project.update(project.id, { status: newStatus });
+    setProjects((prev) => prev.map((p) => (p.id === project.id ? updated : p)));
+  };
+
+  const handleDelete = async (project) => {
+    await base44.entities.Project.delete(project.id);
+    setProjects((prev) => prev.filter((p) => p.id !== project.id));
+  };
+
   if (isLoadingAuth || loading) {
     return (
       <div className="min-h-screen flex items-center justify-center bg-background">
@@ -156,6 +167,8 @@ export default function Dashboard() {
                 project={project}
                 tasks={tasksByProject[project.id] || []}
                 onClick={() => openProject(project)}
+                onArchiveToggle={handleArchiveToggle}
+                onDelete={handleDelete}
               />
             ))}
           </div>

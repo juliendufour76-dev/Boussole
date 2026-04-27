@@ -1,139 +1,203 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Sparkles, Globe } from 'lucide-react';
+import { ArrowRight, Compass, Mail, AlertCircle } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { setClientIdentity, normalizeDomain } from '@/lib/clientPortal';
+import { setClientIdentity } from '@/lib/clientPortal';
+
+const SUPPORT_EMAIL = 'julien.dufour@pumpup.fr';
 
 export default function ClientAccess() {
   const navigate = useNavigate();
-  const [domain, setDomain] = useState('');
-  const [name, setName] = useState('');
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
-  const [error, setError] = useState('');
-
-  useEffect(() => {
-    const params = new URLSearchParams(window.location.search);
-    const t = params.get('token') || params.get('domain');
-    if (t) setDomain(t);
-  }, []);
+  const [error, setError] = useState(null);
 
   const handleEnter = async (e) => {
     e.preventDefault();
-    setError('');
-    const normalized = normalizeDomain(domain);
-    if (!normalized) {
-      setError('Saisissez le nom de domaine de votre site (ex. pumpup.fr).');
+    setError(null);
+
+    const cleanEmail = email.trim().toLowerCase();
+    if (!cleanEmail || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(cleanEmail)) {
+      setError({ type: 'invalid', message: 'Saisissez une adresse e-mail valide.' });
       return;
     }
-    if (!name.trim() || !email.trim()) {
-      setError("Indiquez votre prénom et votre e-mail pour être reconnu sur vos tâches.");
-      return;
-    }
+
     setLoading(true);
-    const projects = await base44.entities.Project.filter({ access_token: normalized });
+    const res = await base44.functions.invoke('validateAccessEmail', { email: cleanEmail });
     setLoading(false);
-    if (!projects[0]) {
-      setError("Domaine inconnu. Vérifiez l'orthographe (ex. pumpup.fr).");
+
+    const data = res?.data || {};
+    if (!data.authorized) {
+      setError({ type: 'not_found' });
       return;
     }
-    setClientIdentity({ name: name.trim(), email: email.trim().toLowerCase() });
-    navigate(`/portail?token=${normalized}`);
+
+    setClientIdentity({
+      name: data.display_name || cleanEmail.split('@')[0],
+      email: cleanEmail,
+    });
+
+    const projects = data.projects || [];
+    if (projects.length === 1 && projects[0].access_token) {
+      navigate(`/portail?token=${encodeURIComponent(projects[0].access_token)}`);
+    } else {
+      // 0 projects (registered user with none yet) or multiple → /projects
+      navigate('/projects');
+    }
   };
 
   return (
-    <div className="min-h-screen bg-background flex items-center justify-center px-6 py-12 relative overflow-hidden">
-      {/* Decorative elements */}
-      <div className="absolute top-0 right-0 w-[600px] h-[600px] bg-brand/10 rounded-full blur-3xl -translate-y-1/2 translate-x-1/3" />
-      <div className="absolute bottom-0 left-0 w-[500px] h-[500px] bg-gold/10 rounded-full blur-3xl translate-y-1/2 -translate-x-1/3" />
+    <div
+      className="min-h-screen flex items-center justify-center px-6 py-10 relative overflow-hidden"
+      style={{ background: '#efe8e0' }}
+    >
+      {/* Decorative shapes */}
+      <div
+        className="absolute top-0 left-0 w-72 h-72 rounded-full blur-3xl opacity-20 pointer-events-none"
+        style={{ background: '#f85126' }}
+      />
+      <div
+        className="absolute bottom-0 right-0 w-96 h-96 rounded-full blur-3xl opacity-15 pointer-events-none"
+        style={{ background: '#0a2126' }}
+      />
 
       <motion.div
-        initial={{ opacity: 0, y: 20 }}
+        initial={{ opacity: 0, y: 12 }}
         animate={{ opacity: 1, y: 0 }}
-        transition={{ duration: 0.6, ease: [0.22, 1, 0.36, 1] }}
-        className="relative z-10 w-full max-w-md"
+        transition={{ duration: 0.5 }}
+        className="relative w-full max-w-md"
       >
-        <div className="text-center mb-12">
-          <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent text-accent-foreground text-xs font-medium tracking-wide mb-6">
-            <Sparkles className="w-3 h-3" />
-            ESPACE CLIENT
+        {/* Logo */}
+        <div className="flex flex-col items-center mb-8">
+          <div
+            className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm"
+            style={{ background: '#0a2126' }}
+          >
+            <Compass className="w-7 h-7" style={{ color: '#f85126' }} />
           </div>
-          <h1 className="font-serif text-5xl md:text-6xl font-light text-foreground mb-4 leading-[1.05] tracking-tight">
-            Bienvenue sur<br />
-            <span className="italic text-brand">votre projet.</span>
+          <h1
+            className="text-4xl font-semibold tracking-tight"
+            style={{ color: '#0a2126' }}
+          >
+            Boussole
           </h1>
-          <p className="text-muted-foreground text-pretty max-w-sm mx-auto">
-            Aucun compte requis. Saisissez le nom de domaine de votre site et identifiez-vous
-            pour accéder à vos tâches.
+          <p className="text-sm mt-1" style={{ color: '#0a2126', opacity: 0.6 }}>
+            Accédez à vos projets en un clic.
           </p>
         </div>
 
-        <form onSubmit={handleEnter} className="space-y-4 bg-card border border-border rounded-2xl p-8 shadow-sm">
+        {/* Card */}
+        <form
+          onSubmit={handleEnter}
+          className="rounded-2xl p-8 border shadow-sm space-y-4"
+          style={{ background: '#ffffff', borderColor: 'rgba(10, 33, 38, 0.1)' }}
+        >
           <div>
-            <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-              Nom de domaine du site
+            <label
+              className="text-xs font-medium tracking-wide uppercase"
+              style={{ color: '#0a2126', opacity: 0.65 }}
+            >
+              Adresse e-mail
             </label>
             <div className="relative mt-2">
-              <Globe className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4 text-muted-foreground" />
-              <Input
-                value={domain}
-                onChange={(e) => setDomain(e.target.value)}
-                placeholder="ex. pumpup.fr"
-                className="h-12 pl-10 font-mono lowercase"
-                autoComplete="off"
-                required
+              <Mail
+                className="absolute left-3 top-1/2 -translate-y-1/2 w-4 h-4"
+                style={{ color: '#0a2126', opacity: 0.5 }}
               />
-            </div>
-          </div>
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-                Prénom
-              </label>
-              <Input
-                value={name}
-                onChange={(e) => setName(e.target.value)}
-                placeholder="Marie"
-                className="mt-2 h-11"
-                required
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground tracking-wide uppercase">
-                E-mail
-              </label>
               <Input
                 type="email"
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 placeholder="vous@exemple.com"
-                className="mt-2 h-11"
+                className="h-12 pl-10 lowercase"
+                autoComplete="email"
+                autoFocus
                 required
               />
             </div>
+            <p
+              className="text-[11px] mt-2 leading-relaxed"
+              style={{ color: '#0a2126', opacity: 0.55 }}
+            >
+              Renseignez l'adresse e-mail liée à votre projet (responsable de tâche, membre ou
+              utilisateur).
+            </p>
           </div>
-          <p className="text-[11px] text-muted-foreground leading-relaxed">
-            Votre e-mail sert à vous reconnaître comme responsable des tâches qui vous sont
-            assignées (validation, commentaires, pièces jointes).
-          </p>
-          {error && (
-            <div className="text-sm text-destructive bg-destructive/10 px-3 py-2 rounded-md">{error}</div>
+
+          {error?.type === 'invalid' && (
+            <div
+              className="text-sm px-3 py-2 rounded-md"
+              style={{
+                background: 'rgba(248, 81, 38, 0.1)',
+                color: '#f85126',
+              }}
+            >
+              {error.message}
+            </div>
           )}
-          <Button type="submit" disabled={loading} className="w-full h-12 group">
-            {loading ? 'Vérification...' : (
+
+          {error?.type === 'not_found' && (
+            <div
+              className="rounded-xl p-4 border"
+              style={{
+                background: 'rgba(248, 81, 38, 0.07)',
+                borderColor: 'rgba(248, 81, 38, 0.25)',
+              }}
+            >
+              <div className="flex items-start gap-2.5">
+                <AlertCircle
+                  className="w-4 h-4 mt-0.5 shrink-0"
+                  style={{ color: '#f85126' }}
+                />
+                <div>
+                  <div
+                    className="text-sm font-medium mb-1"
+                    style={{ color: '#0a2126' }}
+                  >
+                    Cette adresse n'est associée à aucun projet
+                  </div>
+                  <div
+                    className="text-[13px] leading-relaxed"
+                    style={{ color: '#0a2126', opacity: 0.7 }}
+                  >
+                    Pour obtenir un accès, contactez{' '}
+                    <a
+                      href={`mailto:${SUPPORT_EMAIL}`}
+                      className="underline font-medium"
+                      style={{ color: '#f85126' }}
+                    >
+                      {SUPPORT_EMAIL}
+                    </a>
+                    .
+                  </div>
+                </div>
+              </div>
+            </div>
+          )}
+
+          <Button
+            type="submit"
+            disabled={loading}
+            className="w-full h-12 text-sm font-medium gap-2 rounded-xl border-0"
+            style={{ background: '#f85126', color: '#ffffff' }}
+          >
+            {loading ? 'Vérification…' : (
               <>
                 Accéder à mon projet
-                <ArrowRight className="w-4 h-4 ml-2 group-hover:translate-x-0.5 transition-transform" />
+                <ArrowRight className="w-4 h-4" />
               </>
             )}
           </Button>
         </form>
 
-        <p className="text-center text-xs text-muted-foreground mt-8">
-          Vos informations restent confidentielles. L'accès est lié au domaine de votre projet.
+        <p
+          className="text-center text-[11px] mt-6"
+          style={{ color: '#0a2126', opacity: 0.45 }}
+        >
+          © {new Date().getFullYear()} Boussole — Pas besoin de mot de passe.
         </p>
       </motion.div>
     </div>

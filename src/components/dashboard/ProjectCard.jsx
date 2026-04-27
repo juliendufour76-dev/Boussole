@@ -1,6 +1,7 @@
 import React, { useMemo } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowUpRight, Circle, CheckCircle2, Calendar } from 'lucide-react';
+import ProjectActionsMenu from './ProjectActionsMenu';
 
 const STATUS_LABELS = {
   draft: 'Brouillon',
@@ -28,7 +29,7 @@ function daysUntil(d) {
   return Math.round((target - today) / (1000 * 60 * 60 * 24));
 }
 
-export default function ProjectCard({ project, tasks = [], onClick }) {
+export default function ProjectCard({ project, tasks = [], onClick, onArchiveToggle, onDelete }) {
   const stats = useMemo(() => {
     const inProgress = tasks.filter(
       (t) => t.status === 'todo' || t.status === 'in_progress' || t.status === 'blocked'
@@ -57,7 +58,16 @@ export default function ProjectCard({ project, tasks = [], onClick }) {
             {STATUS_LABELS[project.status] || project.status}
           </span>
         </div>
-        <ArrowUpRight className="w-4 h-4 shrink-0 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
+        <div className="flex items-center gap-1 shrink-0">
+          <ArrowUpRight className="w-4 h-4 opacity-0 group-hover:opacity-100 transition-opacity text-primary" />
+          {(onArchiveToggle || onDelete) && (
+            <ProjectActionsMenu
+              project={project}
+              onArchiveToggle={onArchiveToggle}
+              onDelete={onDelete}
+            />
+          )}
+        </div>
       </div>
 
       <h3 className="text-2xl font-semibold leading-tight mb-1 text-foreground">
