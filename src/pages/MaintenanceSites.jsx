@@ -10,6 +10,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
@@ -39,6 +40,7 @@ const EMPTY = {
 export default function MaintenanceSites() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
   const navigate = useNavigate();
+  const { toast } = useToast();
   const [sites, setSites] = useState([]);
   const [tickets, setTickets] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -57,6 +59,10 @@ export default function MaintenanceSites() {
     const url = `${window.location.origin}/maintenance/nouveau-ticket?site=${form.access_token}`;
     await navigator.clipboard.writeText(url);
     setLinkCopied(true);
+    toast({
+      title: 'Lien copié dans le presse-papiers',
+      description: url,
+    });
     setTimeout(() => setLinkCopied(false), 2000);
   };
 
