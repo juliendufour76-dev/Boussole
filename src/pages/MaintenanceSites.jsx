@@ -55,8 +55,16 @@ export default function MaintenanceSites() {
   const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
 
   const copyTicketFormLink = async () => {
-    if (!form.access_token) return;
-    const url = `${window.location.origin}/maintenance/nouveau-ticket?site=${form.access_token}`;
+    if (editing === 'new' || !editing) return;
+    let token = form.access_token;
+    // Génère un token à la volée si le site n'en a pas encore
+    if (!token) {
+      token = generateAccessToken();
+      const updated = await base44.entities.Site.update(editing, { access_token: token });
+      setForm((f) => ({ ...f, access_token: token }));
+      setSites((prev) => prev.map((s) => (s.id === editing ? updated : s)));
+    }
+    const url = `${window.location.origin}/maintenance/nouveau-ticket?site=${token}`;
     await navigator.clipboard.writeText(url);
     setLinkCopied(true);
     toast({
