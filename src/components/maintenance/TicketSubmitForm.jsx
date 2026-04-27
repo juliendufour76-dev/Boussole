@@ -12,6 +12,7 @@ export default function TicketSubmitForm({
   defaultName = '',
   siteId = null,
   showRgpd = true,
+  forceRequesterFields = false,
   onSubmitted,
 }) {
   const [form, setForm] = useState({
@@ -71,7 +72,7 @@ export default function TicketSubmitForm({
 
   return (
     <form onSubmit={submit} className="space-y-4">
-      {!siteId && (
+      {(!siteId || forceRequesterFields) && (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
           <div>
             <label className="text-xs font-medium text-muted-foreground">Votre nom</label>

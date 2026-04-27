@@ -1,13 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2 } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
-import { Dialog, DialogContent, DialogFooter, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
@@ -44,6 +44,15 @@ export default function MaintenanceSites() {
   const [fetchingLogo, setFetchingLogo] = useState(false);
   const [archivesOpen, setArchivesOpen] = useState(false);
   const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
+  const [linkCopied, setLinkCopied] = useState(false);
+
+  const copyTicketFormLink = async () => {
+    if (!form.access_token) return;
+    const url = `${window.location.origin}/maintenance/nouveau-ticket?site=${form.access_token}`;
+    await navigator.clipboard.writeText(url);
+    setLinkCopied(true);
+    setTimeout(() => setLinkCopied(false), 2000);
+  };
 
   const fetchLogo = async () => {
     if (!form.url) return;
@@ -218,27 +227,66 @@ export default function MaintenanceSites() {
       </div>
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
-        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto">
-          <DialogHeader>
-            <DialogTitle>{editing === 'new' ? 'Nouveau site' : 'Modifier le site'}</DialogTitle>
-          </DialogHeader>
-
-          {/* Bouton archives — uniquement en mode édition */}
-          {editingSite && (
-            <div className="flex items-center gap-3 -mt-2 pb-2">
-              <Button
-                variant="outline"
-                size="sm"
-                onClick={() => setArchivesOpen(true)}
-                className="gap-2"
-              >
-                <Archive className="w-3.5 h-3.5" />
-                Consulter les tickets archivés
+        <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0">
+          {/* Header sticky : titre + actions principales */}
+          <div className="sticky top-0 z-10 bg-card border-b border-border/60 px-6 py-4 flex items-center justify-between gap-3 flex-wrap">
+            <div className="flex items-center gap-3 min-w-0">
+              {editingSite?.logo_url ? (
+                <img
+                  src={editingSite.logo_url}
+                  alt=""
+                  className="w-8 h-8 rounded-md object-contain bg-muted border border-border/40 shrink-0"
+                  onError={(e) => {
+                    e.currentTarget.style.display = 'none';
+                  }}
+                />
+              ) : null}
+              <DialogTitle className="truncate">
+                {editing === 'new' ? 'Nouveau site' : form.name || 'Modifier le site'}
+              </DialogTitle>
+            </div>
+            <div className="flex items-center gap-2 flex-wrap">
+              {editingSite && (
+                <>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={copyTicketFormLink}
+                    className="gap-2"
+                  >
+                    {linkCopied ? (
+                      <>
+                        <Check className="w-3.5 h-3.5 text-green-600" />
+                        Copié
+                      </>
+                    ) : (
+                      <>
+                        <Copy className="w-3.5 h-3.5" />
+                        Lien du formulaire
+                      </>
+                    )}
+                  </Button>
+                  <Button
+                    variant="outline"
+                    size="sm"
+                    onClick={() => setArchivesOpen(true)}
+                    className="gap-2"
+                  >
+                    <Archive className="w-3.5 h-3.5" />
+                    Tickets archivés
+                  </Button>
+                </>
+              )}
+              <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
+                Annuler
+              </Button>
+              <Button size="sm" onClick={save}>
+                Enregistrer
               </Button>
             </div>
-          )}
+          </div>
 
-          <div className="space-y-4">
+          <div className="px-6 py-5 space-y-4">
             {/* Logo + URL */}
             <div className="flex items-start gap-4">
               <div className="shrink-0">
@@ -365,17 +413,19 @@ export default function MaintenanceSites() {
             )}
           </div>
 
-          <DialogFooter className="gap-2">
             {editing !== 'new' && (
-              <Button variant="ghost" className="text-destructive hover:text-destructive mr-auto" onClick={remove}>
-                Supprimer
-              </Button>
+              <div className="pt-2 border-t border-border/60">
+                <Button
+                  variant="ghost"
+                  size="sm"
+                  className="text-destructive hover:text-destructive"
+                  onClick={remove}
+                >
+                  Supprimer ce site
+                </Button>
+              </div>
             )}
-            <Button variant="outline" onClick={() => setEditing(null)}>
-              Annuler
-            </Button>
-            <Button onClick={save}>Enregistrer</Button>
-          </DialogFooter>
+          </div>
         </DialogContent>
       </Dialog>
 
