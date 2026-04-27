@@ -17,37 +17,32 @@ import MaintenanceClientAccess from '@/pages/MaintenanceClientAccess';
 import MaintenanceClientPortal from '@/pages/MaintenanceClientPortal';
 import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
 
+// Public routes — accessible without Base44 auth (clients use magic link e-mail).
+const PUBLIC_PATHS = new Set([
+  '/',
+  '/portail',
+  '/maintenance/acces',
+  '/maintenance/client',
+  '/maintenance/nouveau-ticket',
+  '/maintenance/ticket',
+]);
+
 const AuthenticatedApp = () => {
   const { isLoadingAuth, isLoadingPublicSettings, authError } = useAuth();
 
-  // Public client portal routes — no auth required
   const path = window.location.pathname;
-  const isPublicClientRoute =
-    path === '/' || path.startsWith('/portail') || path === '/projects';
-  const isPublicMaintenanceRoute =
-    path === '/maintenance/nouveau-ticket' ||
-    path === '/maintenance/acces' ||
-    path === '/maintenance/client' ||
-    path === '/maintenance/ticket';
+  const isPublicRoute = PUBLIC_PATHS.has(path);
   const isLoginRoute = path === '/connexion';
 
-  if (isPublicClientRoute) {
+  // Public client routes — no auth required
+  if (isPublicRoute) {
     return (
       <Routes>
         <Route path="/" element={<ClientAccess />} />
         <Route path="/portail" element={<ClientPortal />} />
-        <Route path="/projects" element={<Dashboard />} />
-        <Route path="*" element={<PageNotFound />} />
-      </Routes>
-    );
-  }
-
-  if (isPublicMaintenanceRoute) {
-    return (
-      <Routes>
-        <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
         <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
         <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
+        <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
         <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
@@ -85,19 +80,13 @@ const AuthenticatedApp = () => {
     return <UserNotRegisteredError />;
   }
 
-  // Authenticated team member routes
+  // Authenticated team member routes (Google OAuth via Base44)
   return (
     <Routes>
-      <Route path="/" element={<ClientAccess />} />
       <Route path="/projects" element={<Dashboard />} />
-      <Route path="/portail" element={<ClientPortal />} />
       <Route path="/maintenance" element={<MaintenanceTickets />} />
       <Route path="/maintenance/sites" element={<MaintenanceSites />} />
       <Route path="/maintenance/settings" element={<MaintenanceSettings />} />
-      <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
-      <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
-      <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
-      <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
       <Route path="*" element={<PageNotFound />} />
     </Routes>
   );

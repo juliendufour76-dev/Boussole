@@ -35,6 +35,13 @@ export default function ClientAccess() {
       return;
     }
 
+    // Team members (Base44 registered users) → must log in via Google OAuth
+    if (data.is_registered_user) {
+      navigate('/connexion');
+      return;
+    }
+
+    // Clients → magic link, direct access to their portal
     setClientIdentity({
       name: data.display_name || cleanEmail.split('@')[0],
       email: cleanEmail,
@@ -43,9 +50,11 @@ export default function ClientAccess() {
     const projects = data.projects || [];
     if (projects.length === 1 && projects[0].access_token) {
       navigate(`/portail?token=${encodeURIComponent(projects[0].access_token)}`);
+    } else if (projects.length > 1) {
+      // Multiple projects: open the first one for now (clients rarely have multiple)
+      navigate(`/portail?token=${encodeURIComponent(projects[0].access_token)}`);
     } else {
-      // 0 projects (registered user with none yet) or multiple → /projects
-      navigate('/projects');
+      setError({ type: 'not_found' });
     }
   };
 
