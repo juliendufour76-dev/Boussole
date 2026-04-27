@@ -22,7 +22,8 @@ const AuthenticatedApp = () => {
 
   // Public client portal routes — no auth required
   const path = window.location.pathname;
-  const isPublicClientRoute = path === '/' || path.startsWith('/portail');
+  const isPublicClientRoute =
+    path === '/' || path.startsWith('/portail') || path === '/projects';
   const isPublicMaintenanceRoute =
     path === '/maintenance/nouveau-ticket' ||
     path === '/maintenance/acces' ||
@@ -35,6 +36,7 @@ const AuthenticatedApp = () => {
       <Routes>
         <Route path="/" element={<ClientAccess />} />
         <Route path="/portail" element={<ClientPortal />} />
+        <Route path="/projects" element={<Dashboard />} />
         <Route path="*" element={<PageNotFound />} />
       </Routes>
     );
