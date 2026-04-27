@@ -7,6 +7,8 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ProjectCard from '@/components/dashboard/ProjectCard';
+import NewProjectCard from '@/components/dashboard/NewProjectCard';
+import NewProjectDialog from '@/components/dashboard/NewProjectDialog';
 
 export default function Dashboard() {
   const navigate = useNavigate();
@@ -15,6 +17,7 @@ export default function Dashboard() {
   const [tasksByProject, setTasksByProject] = useState({});
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
+  const [newProjectOpen, setNewProjectOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) {
@@ -203,9 +206,16 @@ export default function Dashboard() {
                 onDelete={handleDelete}
               />
             ))}
+            <NewProjectCard onClick={() => setNewProjectOpen(true)} />
           </div>
         )}
       </main>
+
+      <NewProjectDialog
+        open={newProjectOpen}
+        onOpenChange={setNewProjectOpen}
+        onCreated={(project) => setProjects((prev) => [project, ...prev])}
+      />
     </div>
   );
 }
