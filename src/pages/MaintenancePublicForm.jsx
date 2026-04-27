@@ -17,10 +17,11 @@ export default function MaintenancePublicForm() {
       setLoadingSite(false);
       return;
     }
-    base44.entities.Site.filter({ access_token: token }).then((list) => {
-      if (list[0]) setSite(list[0]);
-      setLoadingSite(false);
-    });
+    base44.entities.Site.filter({ access_token: token })
+      .then((list) => {
+        if (list[0]) setSite(list[0]);
+      })
+      .finally(() => setLoadingSite(false));
   }, []);
 
   if (loadingSite) {
@@ -131,6 +132,21 @@ export default function MaintenancePublicForm() {
               </p>
             </>
           )}
+        </div>
+
+        <div
+          className="rounded-2xl p-5 mb-5 text-sm leading-relaxed border"
+          style={{
+            background: '#0a212608',
+            borderColor: 'rgba(10, 33, 38, 0.12)',
+            color: '#0a2126',
+          }}
+        >
+          Soumettez votre demande à notre équipe technique via ce formulaire.
+          <br />
+          Prise en charge sous <strong>48 heures ouvrées</strong>.
+          <br />
+          Si un délai supplémentaire est nécessaire pour résoudre le problème, nous vous contacterons par e-mail ou par téléphone.
         </div>
 
         <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-border/40">
