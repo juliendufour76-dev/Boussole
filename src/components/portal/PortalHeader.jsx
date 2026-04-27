@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, X } from 'lucide-react';
+import { Calendar, Clock, X, Link2, Check } from 'lucide-react';
 import { daysUntil } from '@/lib/clientPortal';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
@@ -8,6 +8,41 @@ import { Button } from '@/components/ui/button';
 import { fr } from 'date-fns/locale';
 import InlineEditableText from './InlineEditableText';
 import { cn } from '@/lib/utils';
+
+function CopyClientLinkButton({ project }) {
+  const [copied, setCopied] = useState(false);
+  const token = project?.access_token;
+  if (!token) return null;
+  const url = `${window.location.origin}/portail?token=${encodeURIComponent(token)}`;
+  const handleCopy = async () => {
+    try {
+      await navigator.clipboard.writeText(url);
+      setCopied(true);
+      setTimeout(() => setCopied(false), 1800);
+    } catch {
+      // ignore
+    }
+  };
+  return (
+    <button
+      onClick={handleCopy}
+      className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition"
+      title="Copier le lien d'accès client"
+    >
+      {copied ? (
+        <>
+          <Check className="w-3.5 h-3.5" />
+          Lien copié
+        </>
+      ) : (
+        <>
+          <Link2 className="w-3.5 h-3.5" />
+          Copier le lien client
+        </>
+      )}
+    </button>
+  );
+}
 
 function ProjectDateEditor({ value, onChange, canEdit, children }) {
   const [open, setOpen] = useState(false);
@@ -69,14 +104,17 @@ export default function PortalHeader({ project, identity, isAdmin, onProjectSave
         </div>
       )}
       <div className="relative p-8 md:p-12">
-        <div className="flex items-center gap-2 mb-6">
-          <div
-            className="w-2 h-2 rounded-full"
-            style={{ background: project.color || 'hsl(var(--brand))' }}
-          />
-          <span className="text-xs font-medium tracking-[0.15em] text-muted-foreground uppercase">
-            {launched ? 'En cours' : 'À venir'} · Projet
-          </span>
+        <div className="flex items-center justify-between gap-3 mb-6 flex-wrap">
+          <div className="flex items-center gap-2">
+            <div
+              className="w-2 h-2 rounded-full"
+              style={{ background: project.color || 'hsl(var(--brand))' }}
+            />
+            <span className="text-xs font-medium tracking-[0.15em] text-muted-foreground uppercase">
+              {launched ? 'En cours' : 'À venir'} · Projet
+            </span>
+          </div>
+          {isAdmin && <CopyClientLinkButton project={project} />}
         </div>
 
         <h1 className="font-serif text-4xl md:text-6xl font-light text-foreground leading-[1.05] tracking-tight max-w-3xl">
