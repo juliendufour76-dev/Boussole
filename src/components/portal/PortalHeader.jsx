@@ -1,6 +1,7 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { Calendar, Clock, X, Link2, Check } from 'lucide-react';
+import { Calendar, Clock, X, Link2, Check, ArrowLeft } from 'lucide-react';
+import { Link } from 'react-router-dom';
 import { daysUntil } from '@/lib/clientPortal';
 import { Popover, PopoverContent, PopoverTrigger } from '@/components/ui/popover';
 import { Calendar as CalendarPicker } from '@/components/ui/calendar';
@@ -114,7 +115,19 @@ export default function PortalHeader({ project, identity, isAdmin, onProjectSave
               {launched ? 'En cours' : 'À venir'} · Projet
             </span>
           </div>
-          {isAdmin && <CopyClientLinkButton project={project} />}
+          <div className="flex items-center gap-2 flex-wrap">
+            {isAdmin && (
+              <Link
+                to="/projects"
+                className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium bg-foreground/5 hover:bg-foreground/10 text-foreground transition"
+                title="Retour à la liste des projets"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Tous les projets
+              </Link>
+            )}
+            {isAdmin && <CopyClientLinkButton project={project} />}
+          </div>
         </div>
 
         <h1 className="font-serif text-4xl md:text-6xl font-light text-foreground leading-[1.05] tracking-tight max-w-3xl">
