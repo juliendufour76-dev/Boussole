@@ -9,7 +9,7 @@ import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
-import TicketKanban from '@/components/maintenance/TicketKanban';
+import TicketKanban from '@/components/maintenance/TicketKanban.jsx';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
 
