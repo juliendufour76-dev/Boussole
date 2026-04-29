@@ -1,5 +1,6 @@
 // Public endpoint: creates a maintenance ticket from the public form OR from the client portal.
-// - Resolves the site by site_id (authenticated client portal) or by requester_email (public form).
+// - Resolves the site by site_id (authenticated client portal), then by page_url hostname (most reliable),
+//   then falls back to requester_email.
 // - Creates the Ticket + an initial TicketMessage (kind: 'creation').
 // - Notifies Slack via the configured webhook (if set).
 // Returns: { success, ticket_id, ticket_number, site_name }
@@ -7,6 +8,37 @@ import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
 
 function escape(s) {
   return String(s ?? '');
+}
+
+// Normalise un hostname pour comparaison (retire "www.", lowercase).
+function normalizeHost(value) {
+  if (!value) return '';
+  let s = String(value).trim().toLowerCase();
+  if (!s) return '';
+  // Préfixe un protocole si absent pour que URL() puisse parser.
+  if (!/^https?:\/\//.test(s)) s = 'https://' + s;
+  try {
+    const h = new URL(s).hostname.replace(/^www\./, '');
+    return h;
+  } catch {
+    return '';
+  }
+}
+
+// Cherche le site qui correspond le mieux à l'URL fournie (hostname).
+async function findSiteByPageUrl(base44, pageUrl) {
+  const targetHost = normalizeHost(pageUrl);
+  if (!targetHost) return null;
+  const sites = await base44.asServiceRole.entities.Site.list();
+  // Match exact d'abord, sinon match par suffixe (sous-domaine).
+  let match = sites.find((s) => normalizeHost(s.url) === targetHost);
+  if (!match) {
+    match = sites.find((s) => {
+      const h = normalizeHost(s.url);
+      return h && (targetHost.endsWith('.' + h) || h.endsWith('.' + targetHost));
+    });
+  }
+  return match || null;
 }
 
 function buildPortalUrl(req, ticketId) {
@@ -47,10 +79,18 @@ Deno.serve(async (req) => {
     }
 
     // Resolve the site.
+    // Ordre de priorité :
+    //   1) site_id explicite (portail client authentifié)
+    //   2) hostname extrait de page_url comparé au champ "url" des sites (le plus fiable)
+    //   3) fallback : e-mail de l'émetteur (legacy)
     let site = null;
     if (site_id) {
       site = await base44.asServiceRole.entities.Site.get(site_id);
-    } else {
+    }
+    if (!site && page_url) {
+      site = await findSiteByPageUrl(base44, page_url);
+    }
+    if (!site) {
       const matches = await base44.asServiceRole.entities.Site.filter({
         client_email: String(requester_email).toLowerCase(),
       });
@@ -58,7 +98,10 @@ Deno.serve(async (req) => {
     }
     if (!site) {
       return Response.json(
-        { error: 'Aucun site trouvé pour cette adresse e-mail' },
+        {
+          error:
+            "Aucun site n'a pu être identifié à partir de l'URL fournie ni de votre adresse e-mail.",
+        },
         { status: 404 }
       );
     }
