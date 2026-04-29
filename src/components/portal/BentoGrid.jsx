@@ -100,8 +100,10 @@ export default function BentoGrid({
     onReorder(reindex(next));
   };
 
-  // Hide tiles that are now embedded elsewhere (e.g. key_dates is shown inside the progress tile)
-  const visibleTiles = tiles.filter((t) => t.type !== 'key_dates');
+  // Hide tiles that are now embedded elsewhere:
+  // - key_dates is embedded inside the progress tile
+  // - progress is now displayed at the top of the tasks column
+  const visibleTiles = tiles.filter((t) => t.type !== 'key_dates' && t.type !== 'progress');
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>

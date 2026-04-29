@@ -27,7 +27,7 @@ function CountBadge({ value }) {
 }
 
 // Inline progress display — compact, with embedded next key dates
-function ProgressContent({ tile, tasks, project, isAdmin, onOpenKeyDates }) {
+export function ProgressContent({ tile, tasks, project, isAdmin, onOpenKeyDates }) {
   const stats = useMemo(() => {
     const total = tasks.length;
     const done = tasks.filter((t) => t.status === 'done').length;

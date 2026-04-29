@@ -15,6 +15,8 @@ import PermissionsPanel from '@/components/portal/PermissionsPanel';
 import BentoSidebar from '@/components/portal/BentoSidebar';
 import ThemeEditor from '@/components/portal/ThemeEditor';
 import ThemeApplier from '@/components/portal/ThemeApplier';
+import { ProgressContent } from '@/components/portal/SystemTileContent';
+import { getOrderedTiles } from '@/lib/bentoTiles';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
@@ -268,6 +270,8 @@ export default function ClientPortal() {
     return t.assignee_name === assigneeFilter;
   });
 
+  const progressTile = getOrderedTiles(project).find((t) => t.type === 'progress');
+
   return (
     <div className="min-h-screen bg-background">
       {/* Top bar */}
@@ -336,6 +340,17 @@ export default function ClientPortal() {
             transition={{ duration: 0.4 }}
             className="min-w-0"
           >
+            {progressTile && tasks.length > 0 && (
+              <div className="mb-6">
+                <ProgressContent
+                  tile={progressTile}
+                  tasks={tasks}
+                  project={project}
+                  isAdmin={isAdmin}
+                />
+              </div>
+            )}
+
             <div className="mb-5">
               <h2 className="font-serif text-3xl md:text-4xl text-foreground">Tâches</h2>
               <p className="text-muted-foreground mt-1 mb-4 text-sm">
