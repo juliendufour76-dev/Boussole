@@ -1,12 +1,13 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { Slack, Save, Bot } from 'lucide-react';
+import { Slack, Save, Bot, Mail, Eye } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
+import EmailPreviewDialog from '@/components/maintenance/EmailPreviewDialog';
 
 export default function MaintenanceSettings() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
@@ -15,6 +16,7 @@ export default function MaintenanceSettings() {
   const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [saving, setSaving] = useState(false);
+  const [previewOpen, setPreviewOpen] = useState(false);
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
@@ -153,6 +155,20 @@ export default function MaintenanceSettings() {
           </Button>
         </div>
 
+        <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4 mb-6">
+          <div className="flex items-center gap-2 text-foreground font-medium">
+            <Mail className="w-4 h-4" /> E-mail de clôture automatique
+          </div>
+          <p className="text-xs text-muted-foreground">
+            Lorsqu'un ticket passe au statut <strong>« Validé · archivé »</strong>, un e-mail
+            récapitulatif est automatiquement envoyé à l'émetteur (l'adresse renseignée dans le
+            formulaire) pour l'informer de la clôture du ticket.
+          </p>
+          <Button variant="outline" onClick={() => setPreviewOpen(true)} className="gap-2">
+            <Eye className="w-4 h-4" /> Prévisualiser l'e-mail
+          </Button>
+        </div>
+
         <div className="rounded-2xl border border-border/60 bg-card p-6">
           <div className="text-foreground font-medium mb-2">Formulaire public</div>
           <p className="text-xs text-muted-foreground mb-3">
@@ -162,6 +178,15 @@ export default function MaintenanceSettings() {
           <div className="rounded-md bg-muted p-3 text-xs font-mono break-all">{publicUrl}</div>
         </div>
       </div>
+
+      <EmailPreviewDialog
+        open={previewOpen}
+        onOpenChange={setPreviewOpen}
+        functionName="previewTicketClosedEmail"
+        payload={{}}
+        title="E-mail de clôture de ticket"
+        description="Aperçu généré avec un ticket d'exemple. Aucun e-mail n'est envoyé."
+      />
     </MaintenanceShell>
   );
 }
