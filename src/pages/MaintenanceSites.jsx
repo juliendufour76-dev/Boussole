@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, BarChart3, MousePointerClick, Eye } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
@@ -361,7 +361,7 @@ export default function MaintenanceSites() {
                   </div>
 
                   {site.gsc_sync_status === 'ok' && (
-                    <div className="mt-3 pt-3 border-t border-border/50 grid grid-cols-3 gap-2">
+                    <div className="mt-3 pt-3 border-t border-border/50 grid grid-cols-4 gap-2">
                       <GscStat
                         icon={MousePointerClick}
                         label="Clics 28j"
@@ -373,9 +373,14 @@ export default function MaintenanceSites() {
                         value={formatNumber(site.gsc_impressions_28d)}
                       />
                       <GscStat
-                        icon={BarChart3}
-                        label="Pages idx."
-                        value={formatNumber(site.gsc_indexed_pages)}
+                        icon={Percent}
+                        label="CTR moyen"
+                        value={site.gsc_ctr_28d != null ? `${site.gsc_ctr_28d}%` : '—'}
+                      />
+                      <GscStat
+                        icon={TrendingUp}
+                        label="Pos. moy."
+                        value={site.gsc_position_28d != null ? site.gsc_position_28d : '—'}
                       />
                     </div>
                   )}
