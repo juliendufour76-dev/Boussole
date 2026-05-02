@@ -1,9 +1,10 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, LogOut, Wrench, Briefcase, ArrowRight } from 'lucide-react';
+import { LogOut, Wrench, Briefcase, ArrowRight } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 const TOOLS = [
   {
@@ -45,12 +46,10 @@ export default function Tools() {
       <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-foreground">
-              <Compass className="w-4 h-4 text-primary" />
-            </div>
+            <UpSiteLogo size="sm" variant="mark" />
             <div>
               <div className="text-lg font-semibold leading-tight text-foreground">
-                Boussole
+                UpSite
               </div>
               <div className="text-[11px] text-muted-foreground">
                 {user?.full_name || user?.email}

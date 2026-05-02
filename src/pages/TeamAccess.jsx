@@ -1,10 +1,11 @@
 import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, ArrowRight, ExternalLink } from 'lucide-react';
+import { ArrowRight, ExternalLink } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 export default function TeamAccess() {
   const navigate = useNavigate();
@@ -43,17 +44,14 @@ export default function TeamAccess() {
       >
         {/* Logo / Brand */}
         <div className="flex flex-col items-center mb-8">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm"
-            style={{ background: '#0a2126' }}
-          >
-            <Compass className="w-7 h-7" style={{ color: '#f85126' }} />
+          <div className="mb-4">
+            <UpSiteLogo size="lg" variant="mark" />
           </div>
           <h1
             className="text-4xl font-semibold tracking-tight"
             style={{ color: '#0a2126' }}
           >
-            Boussole
+            UpSite
           </h1>
           <p className="text-sm mt-1" style={{ color: '#0a2126', opacity: 0.6 }}>
             Pilotez vos projets clients en un seul endroit.
@@ -100,7 +98,7 @@ export default function TeamAccess() {
           className="text-center text-[11px] mt-6"
           style={{ color: '#0a2126', opacity: 0.4 }}
         >
-          © {new Date().getFullYear()} Boussole — Tous droits réservés
+          © {new Date().getFullYear()} UpSite — Tous droits réservés
         </div>
       </motion.div>
     </div>

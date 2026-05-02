@@ -3,9 +3,10 @@ import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
-import { ArrowRight, Compass, Mail, AlertCircle, ChevronDown } from 'lucide-react';
+import { ArrowRight, Mail, AlertCircle, ChevronDown } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { setClientIdentity } from '@/lib/clientPortal';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 const SUPPORT_EMAIL = 'julien.dufour@pumpup.fr';
 
@@ -82,14 +83,11 @@ export default function ClientAccess() {
       >
         {/* Logo */}
         <div className="flex flex-col items-center mb-8">
-          <div
-            className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm"
-            style={{ background: '#0a2126' }}
-          >
-            <Compass className="w-7 h-7" style={{ color: '#f85126' }} />
+          <div className="mb-4">
+            <UpSiteLogo size="lg" variant="mark" />
           </div>
           <h1 className="text-4xl font-semibold tracking-tight" style={{ color: '#0a2126' }}>
-            Boussole
+            UpSite
           </h1>
           <p className="text-sm mt-1" style={{ color: '#0a2126', opacity: 0.6 }}>
             Connectez-vous pour accéder à vos projets.
@@ -115,7 +113,7 @@ export default function ClientAccess() {
             className="text-[11px] text-center leading-relaxed"
             style={{ color: '#0a2126', opacity: 0.55 }}
           >
-            Réservé aux membres de l'équipe Boussole.
+            Réservé aux membres de l'équipe UpSite.
           </p>
 
           {/* Divider */}
@@ -224,7 +222,7 @@ export default function ClientAccess() {
         </div>
 
         <p className="text-center text-[11px] mt-6" style={{ color: '#0a2126', opacity: 0.45 }}>
-          © {new Date().getFullYear()} Boussole — Pas besoin de mot de passe.
+          © {new Date().getFullYear()} UpSite — Pas besoin de mot de passe.
         </p>
       </motion.div>
     </div>
