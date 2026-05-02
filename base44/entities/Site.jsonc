@@ -94,6 +94,45 @@
         "archived"
       ],
       "default": "active"
+    },
+    "gsc_property": {
+      "type": "string",
+      "description": "URL exacte de la propri\u00e9t\u00e9 GSC associ\u00e9e (ex: sc-domain:example.com ou https://example.com/)"
+    },
+    "gsc_clicks_28d": {
+      "type": "number",
+      "description": "Clics sur les 28 derniers jours (GSC)"
+    },
+    "gsc_impressions_28d": {
+      "type": "number",
+      "description": "Impressions sur les 28 derniers jours (GSC)"
+    },
+    "gsc_ctr_28d": {
+      "type": "number",
+      "description": "CTR moyen sur 28 jours (GSC)"
+    },
+    "gsc_position_28d": {
+      "type": "number",
+      "description": "Position moyenne sur 28 jours (GSC)"
+    },
+    "gsc_indexed_pages": {
+      "type": "number",
+      "description": "Nombre de pages index\u00e9es (sitemaps GSC)"
+    },
+    "gsc_last_sync": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Derni\u00e8re synchronisation GSC"
+    },
+    "gsc_sync_status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "no_access",
+        "no_property",
+        "error"
+      ],
+      "description": "Statut de la derni\u00e8re synchronisation GSC"
     }
   },
   "required": [

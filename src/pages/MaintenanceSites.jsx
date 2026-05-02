@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, BarChart3, MousePointerClick, Eye } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
@@ -53,6 +53,29 @@ export default function MaintenanceSites() {
   const [search, setSearch] = useState('');
   const [contractFilter, setContractFilter] = useState('all'); // all | under | none
   const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
+  const [syncingGsc, setSyncingGsc] = useState(false);
+
+  const syncGsc = async () => {
+    setSyncingGsc(true);
+    const res = await base44.functions.invoke('syncGoogleSearchConsole', {});
+    setSyncingGsc(false);
+    const data = res?.data;
+    if (!data?.success) {
+      toast({
+        title: 'Synchronisation GSC échouée',
+        description: data?.error || 'Erreur inconnue',
+        variant: 'destructive',
+      });
+      return;
+    }
+    // Recharger les sites pour afficher les nouveaux KPI
+    const fresh = await base44.entities.Site.list('-updated_date', 200);
+    setSites(fresh);
+    toast({
+      title: 'Synchronisation GSC terminée',
+      description: `${data.summary.ok} site(s) synchronisé(s) · ${data.summary.no_access} sans accès · ${data.summary.error} erreur(s)`,
+    });
+  };
 
   const copyTicketFormLink = async () => {
     if (editing === 'new' || !editing) return;
@@ -185,9 +208,24 @@ export default function MaintenanceSites() {
                 {sites.filter((s) => s.under_contract).length} sous contrat
               </p>
             </div>
-            <Button onClick={openCreate} className="gap-2">
-              <Plus className="w-4 h-4" /> Ajouter un site
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button
+                onClick={syncGsc}
+                variant="outline"
+                disabled={syncingGsc}
+                className="gap-2"
+              >
+                {syncingGsc ? (
+                  <Loader2 className="w-4 h-4 animate-spin" />
+                ) : (
+                  <RefreshCw className="w-4 h-4" />
+                )}
+                {syncingGsc ? 'Synchronisation…' : 'Synchroniser les GSC'}
+              </Button>
+              <Button onClick={openCreate} className="gap-2">
+                <Plus className="w-4 h-4" /> Ajouter un site
+              </Button>
+            </div>
           </div>
 
           {/* Filtres */}
@@ -321,6 +359,31 @@ export default function MaintenanceSites() {
                       </div>
                     )}
                   </div>
+
+                  {site.gsc_sync_status === 'ok' && (
+                    <div className="mt-3 pt-3 border-t border-border/50 grid grid-cols-3 gap-2">
+                      <GscStat
+                        icon={MousePointerClick}
+                        label="Clics 28j"
+                        value={formatNumber(site.gsc_clicks_28d)}
+                      />
+                      <GscStat
+                        icon={Eye}
+                        label="Impr. 28j"
+                        value={formatNumber(site.gsc_impressions_28d)}
+                      />
+                      <GscStat
+                        icon={BarChart3}
+                        label="Pages idx."
+                        value={formatNumber(site.gsc_indexed_pages)}
+                      />
+                    </div>
+                  )}
+                  {site.gsc_sync_status === 'no_access' && (
+                    <div className="mt-3 pt-3 border-t border-border/50 text-[10px] text-muted-foreground flex items-center gap-1">
+                      <AlertTriangle className="w-3 h-3" /> Pas d'accès GSC pour ce site
+                    </div>
+                  )}
                 </button>
               ))}
             </div>
@@ -532,6 +595,24 @@ export default function MaintenanceSites() {
               <Textarea value={form.notes} onChange={(e) => setForm({ ...form, notes: e.target.value })} className="min-h-[60px]" />
             </Field>
 
+            <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">
+              Google Search Console
+            </div>
+            <Field label="Propriété GSC (optionnel — détecté automatiquement via l'URL si vide)">
+              <Input
+                value={form.gsc_property || ''}
+                onChange={(e) => setForm({ ...form, gsc_property: e.target.value })}
+                placeholder="sc-domain:example.com  ou  https://example.com/"
+                className="font-mono text-xs"
+              />
+            </Field>
+            {form.gsc_last_sync && (
+              <div className="text-[11px] text-muted-foreground">
+                Dernière synchro : {new Date(form.gsc_last_sync).toLocaleString('fr-FR')} ·{' '}
+                Statut : <span className="font-medium">{form.gsc_sync_status || '—'}</span>
+              </div>
+            )}
+
             {editing !== 'new' && form.access_token && (
               <div className="rounded-md bg-muted p-3 text-[11px] font-mono text-muted-foreground break-all">
                 Lien client : {window.location.origin}/maintenance/client?token={form.access_token}
@@ -586,4 +667,21 @@ function Field({ label, children }) {
       <div className="mt-1">{children}</div>
     </div>
   );
+}
+
+function GscStat({ icon: Icon, label, value }) {
+  return (
+    <div className="flex flex-col">
+      <div className="flex items-center gap-1 text-[9px] uppercase tracking-wider text-muted-foreground">
+        <Icon className="w-2.5 h-2.5" /> {label}
+      </div>
+      <div className="text-sm font-semibold text-foreground tabular-nums">{value}</div>
+    </div>
+  );
+}
+
+function formatNumber(n) {
+  if (n == null) return '—';
+  if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'k';
+  return String(n);
 }
