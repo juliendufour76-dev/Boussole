@@ -1,11 +1,12 @@
 import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Loader2, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import { base44 } from '@/api/base44Client';
 import { generateAccessToken } from '@/lib/maintenance';
+import QuickSetupDialog from '@/components/portal/QuickSetupDialog';
 
 const DEFAULT_TILES = [
   { id: 'tile_progress', type: 'progress', label: 'Avancement', icon: 'TrendingUp', width: 2, order: 0, system: true },
@@ -25,13 +26,16 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     delivery_date: '',
   });
   const [saving, setSaving] = useState(false);
+  const [quickSetupOpen, setQuickSetupOpen] = useState(false);
+  const [createdProject, setCreatedProject] = useState(null);
 
   const reset = () => {
     setForm({ name: '', client_name: '', description: '', start_date: '', delivery_date: '' });
+    setCreatedProject(null);
   };
 
-  const submit = async () => {
-    if (!form.name || !form.client_name) return;
+  const createProject = async () => {
+    if (!form.name || !form.client_name) return null;
     setSaving(true);
     const payload = {
       ...form,
@@ -45,15 +49,53 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     if (!payload.delivery_date) delete payload.delivery_date;
     const created = await base44.entities.Project.create(payload);
     setSaving(false);
+    return created;
+  };
+
+  const submit = async () => {
+    const created = await createProject();
+    if (!created) return;
     reset();
     onOpenChange(false);
     onCreated?.(created);
   };
 
+  const submitWithQuickSetup = async () => {
+    const created = await createProject();
+    if (!created) return;
+    setCreatedProject(created);
+    setQuickSetupOpen(true);
+  };
+
+  const handleQuickSetupClose = (open) => {
+    setQuickSetupOpen(open);
+    if (!open && createdProject) {
+      // Configuration rapide fermée → on conclut la création
+      onCreated?.(createdProject);
+      reset();
+      onOpenChange(false);
+    }
+  };
+
   return (
-    <Dialog open={open} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
+    <>
+    <Dialog open={open && !quickSetupOpen} onOpenChange={(o) => { if (!o) reset(); onOpenChange(o); }}>
       <DialogContent className="max-w-lg">
-        <DialogTitle>Nouveau projet</DialogTitle>
+        <div className="flex items-start justify-between gap-3 pr-6">
+          <DialogTitle>Nouveau projet</DialogTitle>
+          <Button
+            type="button"
+            variant="outline"
+            size="sm"
+            onClick={submitWithQuickSetup}
+            disabled={saving || !form.name || !form.client_name}
+            className="gap-1.5 text-xs"
+            title="Créer le projet et le configurer automatiquement à partir d'un brief"
+          >
+            <Sparkles className="w-3.5 h-3.5" />
+            Configuration rapide
+          </Button>
+        </div>
         <div className="space-y-3 pt-2">
           <div>
             <label className="text-xs font-medium text-muted-foreground">Nom du projet *</label>
@@ -114,5 +156,16 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
         </div>
       </DialogContent>
     </Dialog>
+
+    <QuickSetupDialog
+      open={quickSetupOpen}
+      onOpenChange={handleQuickSetupClose}
+      project={createdProject}
+      onApplied={() => {
+        // Le projet vient d'être configuré ; rien à faire de plus,
+        // le close handler s'occupe de notifier le parent.
+      }}
+    />
+    </>
   );
 }

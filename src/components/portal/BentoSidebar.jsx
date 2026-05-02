@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
-import { Calendar, Clock, X, Plus } from 'lucide-react';
+import { Calendar, Clock, X, Plus, Sparkles } from 'lucide-react';
+import QuickSetupDialog from './QuickSetupDialog';
 import { daysUntil } from '@/lib/clientPortal';
 import InlineEditableText from './InlineEditableText';
 import CompactVideoButton from './CompactVideoButton';
@@ -74,6 +75,7 @@ export default function BentoSidebar({
   const [tileDialogOpen, setTileDialogOpen] = useState(false);
   const [editingTile, setEditingTile] = useState(null);
   const [activeNote, setActiveNote] = useState(null);
+  const [quickSetupOpen, setQuickSetupOpen] = useState(false);
 
   const tiles = getOrderedTiles(project);
 
@@ -143,6 +145,15 @@ export default function BentoSidebar({
                 <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground text-background font-medium">
                   Admin
                 </span>
+              )}
+              {isAdmin && (
+                <button
+                  onClick={() => setQuickSetupOpen(true)}
+                  className="ml-auto inline-flex items-center gap-1 text-[10px] font-medium px-2 py-1 rounded-full bg-primary/10 text-primary hover:bg-primary/15 transition"
+                  title="Configurer le projet automatiquement avec l'IA"
+                >
+                  <Sparkles className="w-3 h-3" /> Configuration rapide
+                </button>
               )}
             </div>
 
@@ -295,6 +306,16 @@ export default function BentoSidebar({
           setEditingTile(null);
         }}
         onSubmit={handleTileSubmit}
+      />
+
+      <QuickSetupDialog
+        open={quickSetupOpen}
+        onOpenChange={setQuickSetupOpen}
+        project={project}
+        onApplied={() => {
+          // Recharge complète pour récupérer tasks, dates clés, ressources, etc.
+          if (typeof window !== 'undefined') window.location.reload();
+        }}
       />
 
       <BentoDialog
