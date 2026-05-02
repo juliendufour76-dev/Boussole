@@ -9,7 +9,8 @@ import RoleGate from '@/components/RoleGate';
 import ClientAccess from '@/pages/ClientAccess';
 import ClientPortal from '@/pages/ClientPortal';
 import TeamAccess from '@/pages/TeamAccess';
-import Dashboard from '@/pages/Dashboard';
+import Tools from '@/pages/Tools';
+import WebProjects from '@/pages/WebProjects';
 import MaintenanceTickets from '@/pages/MaintenanceTickets';
 import MaintenanceSites from '@/pages/MaintenanceSites';
 import MaintenanceSettings from '@/pages/MaintenanceSettings';
@@ -90,13 +91,23 @@ const AuthenticatedApp = () => {
 
       {/* Team routes — admin (full) + developpeur (Boussole + Maintenance) */}
       <Route
-        path="/projects"
+        path="/tools"
         element={
           <TeamRoute allow={['developpeur']}>
-            <Dashboard />
+            <Tools />
           </TeamRoute>
         }
       />
+      <Route
+        path="/webprojects"
+        element={
+          <TeamRoute allow={['developpeur']}>
+            <WebProjects />
+          </TeamRoute>
+        }
+      />
+      {/* Backward compatibility — old /projects URL redirects to /tools */}
+      <Route path="/projects" element={<Navigate to="/tools" replace />} />
       <Route
         path="/maintenance"
         element={

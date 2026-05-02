@@ -17,7 +17,7 @@ export default function ClientAccess() {
   const [error, setError] = useState(null);
 
   const handleGoogleLogin = () => {
-    base44.auth.redirectToLogin('/projects');
+    base44.auth.redirectToLogin('/tools');
   };
 
   const handleClientSubmit = async (e) => {

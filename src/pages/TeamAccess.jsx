@@ -12,12 +12,12 @@ export default function TeamAccess() {
 
   React.useEffect(() => {
     if (!isLoadingAuth && isAuthenticated && user) {
-      navigate('/projects', { replace: true });
+      navigate('/tools', { replace: true });
     }
   }, [isAuthenticated, isLoadingAuth, user, navigate]);
 
   const handleLogin = () => {
-    base44.auth.redirectToLogin(`${window.location.origin}/projects`);
+    base44.auth.redirectToLogin(`${window.location.origin}/tools`);
   };
 
   return (

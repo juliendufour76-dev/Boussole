@@ -19,7 +19,7 @@ export default function MaintenanceShell({ children }) {
       {/* Sidebar */}
       <aside className="w-60 shrink-0 border-r border-border bg-card flex flex-col">
         <div className="px-5 py-5 border-b border-border">
-          <Link to="/projects" className="flex items-center gap-2.5 group">
+          <Link to="/tools" className="flex items-center gap-2.5 group">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary">
               <Wrench className="w-4 h-4 text-primary-foreground" />
             </div>
@@ -55,10 +55,10 @@ export default function MaintenanceShell({ children }) {
 
         <div className="p-3 border-t border-border space-y-1">
           <button
-            onClick={() => navigate('/projects')}
+            onClick={() => navigate('/tools')}
             className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition"
           >
-            <ArrowLeft className="w-3.5 h-3.5" /> Retour à Boussole
+            <ArrowLeft className="w-3.5 h-3.5" /> Retour aux outils
           </button>
           {user && (
             <div className="px-3 py-2 text-[11px] text-muted-foreground truncate">

@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, LogOut, Plus, Search, Wrench, ArrowRight } from 'lucide-react';
+import { Compass, LogOut, Plus, Search, ArrowLeft } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -10,7 +10,7 @@ import ProjectCard from '@/components/dashboard/ProjectCard';
 import NewProjectCard from '@/components/dashboard/NewProjectCard';
 import NewProjectDialog from '@/components/dashboard/NewProjectDialog';
 
-export default function Dashboard() {
+export default function WebProjects() {
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoadingAuth, logout } = useAuth();
   const [projects, setProjects] = useState([]);
@@ -107,46 +107,28 @@ export default function Dashboard() {
               </div>
             </div>
           </div>
-          <Button
-            onClick={() => logout()}
-            variant="ghost"
-            size="sm"
-            className="gap-2 rounded-full text-foreground"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Se déconnecter
-          </Button>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => navigate('/tools')}
+              variant="ghost"
+              size="sm"
+              className="gap-2 rounded-full text-foreground"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Outils
+            </Button>
+            <Button
+              onClick={() => logout()}
+              variant="ghost"
+              size="sm"
+              className="gap-2 rounded-full text-foreground"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Se déconnecter
+            </Button>
+          </div>
         </div>
       </header>
 
       <main className="max-w-6xl mx-auto px-6 py-10">
-        {/* Outils */}
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-10"
-        >
-          <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-3">
-            Outils
-          </div>
-          <button
-            onClick={() => navigate('/maintenance')}
-            className="group w-full md:w-auto md:inline-flex text-left rounded-2xl bg-card border border-border/60 p-5 hover:border-primary/40 hover:shadow-md transition flex items-center gap-4"
-          >
-            <div className="w-11 h-11 rounded-xl flex items-center justify-center bg-primary/10 text-primary shrink-0">
-              <Wrench className="w-5 h-5" />
-            </div>
-            <div className="min-w-0">
-              <div className="font-semibold text-foreground flex items-center gap-1.5">
-                Maintenance Pump up
-                <ArrowRight className="w-3.5 h-3.5 opacity-0 group-hover:opacity-100 transition" />
-              </div>
-              <div className="text-xs text-muted-foreground">
-                Ticketing, parc client & support technique
-              </div>
-            </div>
-          </button>
-        </motion.div>
-
         <motion.div
           initial={{ opacity: 0, y: 8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -154,6 +136,9 @@ export default function Dashboard() {
         >
           <div className="flex items-end justify-between gap-4 flex-wrap">
             <div>
+              <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-2">
+                Projet Web
+              </div>
               <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
                 Vos projets
               </h1>
