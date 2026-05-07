@@ -34,7 +34,7 @@ const ACTION_LABEL = {
   commented: 'a commenté',
 };
 
-export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave, onDelete, isAdmin = false }) {
+export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, onSave, onDelete, isAdmin = false, members = [] }) {
   const [tab, setTab] = useState('details');
   const [history, setHistory] = useState([]);
   const [editingDesc, setEditingDesc] = useState(false);
@@ -180,7 +180,7 @@ export default function TaskDetailDrawer({ task, identity, onClose, onUpdated, o
                     </button>
                   </DateEditor>
 
-                  <AssigneeEditor task={task} onSave={onSave} canEdit={isAdmin}>
+                  <AssigneeEditor task={task} onSave={onSave} canEdit={isAdmin} members={members}>
                     <button
                       disabled={!isAdmin}
                       className="text-left p-3 rounded-lg border border-border enabled:hover:bg-muted/50 transition-colors disabled:cursor-default"

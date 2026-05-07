@@ -6,7 +6,7 @@ import { DateEditor, AssigneeEditor } from './TaskInlineEditor';
 import { PriorityEditor, PriorityChip } from './PriorityEditor';
 import { canToggleTask } from '@/lib/permissions';
 
-export default function TaskRow({ task, onToggle, onOpen, onSave, isAdmin, identity }) {
+export default function TaskRow({ task, onToggle, onOpen, onSave, isAdmin, identity, members = [] }) {
   const done = task.status === 'done';
   const dueIn = daysUntil(task.due_date);
   const overdue = !done && dueIn !== null && dueIn < 0;
@@ -113,7 +113,7 @@ export default function TaskRow({ task, onToggle, onOpen, onSave, isAdmin, ident
 
       {/* Assignee — inline editable for admin */}
       <div onClick={stop}>
-        <AssigneeEditor task={task} onSave={onSave} canEdit={canEditMeta}>
+        <AssigneeEditor task={task} onSave={onSave} canEdit={canEditMeta} members={members}>
           <button
             disabled={!canEditMeta}
             className={cn(

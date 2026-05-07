@@ -5,6 +5,7 @@ import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
 import { isAdminUnlocked, lockAdmin, isProjectAdmin } from '@/lib/permissions';
+import { useAuth } from '@/lib/AuthContext';
 import { useToast } from '@/components/ui/use-toast';
 
 import TaskList from '@/components/portal/TaskList';
@@ -32,8 +33,13 @@ export default function ClientPortal() {
   const [masterUnlocked, setMasterUnlocked] = useState(() => isAdminUnlocked());
   const [showPermissions, setShowPermissions] = useState(false);
 
-  const identity = getClientIdentity();
-  const isAdmin = isProjectAdmin(project, identity, masterUnlocked);
+  const { user: teamUser, isAuthenticated: isTeamAuthenticated } = useAuth();
+  // Membre équipe authentifié (admin/developpeur) → mode admin par défaut sur tous les projets
+  const isTeamAdmin = isTeamAuthenticated && !!teamUser;
+  const identity = isTeamAdmin
+    ? { name: teamUser.full_name || teamUser.email, email: teamUser.email }
+    : getClientIdentity();
+  const isAdmin = isTeamAdmin || isProjectAdmin(project, identity, masterUnlocked);
 
   useEffect(() => {
     const init = async () => {
@@ -370,6 +376,7 @@ export default function ClientPortal() {
               onSave={handleTaskSave}
               isAdmin={isAdmin}
               identity={identity}
+              members={project.members || []}
             />
 
             {showPermissions && (
@@ -396,6 +403,7 @@ export default function ClientPortal() {
         onSave={handleTaskSave}
         onDelete={handleDeleteTask}
         isAdmin={isAdmin}
+        members={project.members || []}
       />
 
       <ChatPanel projectId={project.id} identity={identity} />

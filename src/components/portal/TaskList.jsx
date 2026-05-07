@@ -7,7 +7,7 @@ import TaskRow from './TaskRow';
 import QuickAddTask from './QuickAddTask';
 import { cn } from '@/lib/utils';
 
-export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, onSave, isAdmin, identity }) {
+export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, onSave, isAdmin, identity, members = [] }) {
   const groups = useMemo(() => {
     const sorted = [...tasks].sort((a, b) => (a.order || 0) - (b.order || 0));
     return groupBy(sorted, (t) => t.section || 'Tâches');
@@ -108,7 +108,7 @@ export default function TaskList({ tasks, onToggle, onOpen, onReorder, onAdd, on
                                         <GripVertical className="w-4 h-4" />
                                       </span>
                                     )}
-                                    <TaskRow task={t} onToggle={onToggle} onOpen={onOpen} onSave={onSave} isAdmin={isAdmin} identity={identity} />
+                                    <TaskRow task={t} onToggle={onToggle} onOpen={onOpen} onSave={onSave} isAdmin={isAdmin} identity={identity} members={members} />
                                   </div>
                                 )}
                               </Draggable>
