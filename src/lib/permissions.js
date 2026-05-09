@@ -47,6 +47,16 @@ export function isProjectAdmin(project, identity, masterUnlocked) {
   return getMemberRole(project, identity) === 'admin';
 }
 
+// Pour un utilisateur authentifié avec rôle "client" :
+// - lecture seule par défaut
+// - droits de modification (toggle/édition) si l'e-mail est listé comme membre
+//   du projet avec rôle "edit" ou "admin".
+// Les rôles équipe (admin/developpeur) sont gérés en amont (isTeamAdmin dans ClientPortal).
+export function canClientEditProject(project, identity) {
+  const role = getMemberRole(project, identity);
+  return role === 'edit' || role === 'admin';
+}
+
 export function isTaskAssignee(task, identity) {
   if (!task || !identity?.email) return false;
   return (

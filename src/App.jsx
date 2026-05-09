@@ -8,7 +8,6 @@ import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import RoleGate from '@/components/RoleGate';
 import ClientAccess from '@/pages/ClientAccess';
 import ClientPortal from '@/pages/ClientPortal';
-import TeamAccess from '@/pages/TeamAccess';
 import Tools from '@/pages/Tools';
 import WebProjects from '@/pages/WebProjects';
 import MaintenanceTickets from '@/pages/MaintenanceTickets';
@@ -82,7 +81,8 @@ const AuthenticatedApp = () => {
     <Routes>
       {/* Public routes — no auth required */}
       <Route path="/" element={<ClientAccess />} />
-      <Route path="/connexion" element={<TeamAccess />} />
+      {/* /connexion redirige vers / (point d'entrée unique). Conservé pour les anciens liens d'invitation. */}
+      <Route path="/connexion" element={<Navigate to="/" replace />} />
       <Route path="/portail" element={<ClientPortal />} />
       <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
       <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />

@@ -4,12 +4,13 @@
   "properties": {
     "role": {
       "type": "string",
-      "description": "R\u00f4le de l'utilisateur dans l'application",
+      "description": "R\u00f4le de l'utilisateur dans l'application. admin/developpeur = \u00e9quipe (acc\u00e8s complet). client = acc\u00e8s en lecture, modifications uniquement sur les projets dont l'e-mail est list\u00e9 comme membre avec droit d'\u00e9dition.",
       "enum": [
         "admin",
         "user",
         "developpeur",
-        "traffic_manager"
+        "traffic_manager",
+        "client"
       ]
     }
   },

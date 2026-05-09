@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Input } from '@/components/ui/input';
@@ -6,19 +6,33 @@ import { Button } from '@/components/ui/button';
 import { ArrowRight, Mail, AlertCircle, ChevronDown } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { setClientIdentity } from '@/lib/clientPortal';
+import { useAuth } from '@/lib/AuthContext';
 import UpSiteLogo from '@/components/UpSiteLogo';
 
 const SUPPORT_EMAIL = 'julien.dufour@pumpup.fr';
+const TEAM_ROLES = ['admin', 'developpeur', 'traffic_manager'];
 
 export default function ClientAccess() {
   const navigate = useNavigate();
+  const { isAuthenticated, isLoadingAuth, user } = useAuth();
   const [showClientForm, setShowClientForm] = useState(false);
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
 
+  // Auto-redirect : si l'utilisateur est déjà authentifié (lien d'invitation, retour Google),
+  // on le route automatiquement selon son rôle.
+  useEffect(() => {
+    if (isLoadingAuth || !isAuthenticated || !user) return;
+    if (TEAM_ROLES.includes(user.role)) {
+      navigate('/tools', { replace: true });
+    }
+    // Les utilisateurs avec rôle "client" restent sur cette page pour saisir leur e-mail
+    // et accéder à leur projet (le portail utilise déjà l'auth Base44 via AuthContext).
+  }, [isAuthenticated, isLoadingAuth, user, navigate]);
+
   const handleGoogleLogin = () => {
-    base44.auth.redirectToLogin('/tools');
+    base44.auth.redirectToLogin('/');
   };
 
   const handleClientSubmit = async (e) => {

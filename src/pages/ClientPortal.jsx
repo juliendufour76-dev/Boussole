@@ -4,8 +4,10 @@ import { motion } from 'framer-motion';
 import { LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
-import { isAdminUnlocked, lockAdmin, isProjectAdmin } from '@/lib/permissions';
+import { isAdminUnlocked, lockAdmin, isProjectAdmin, canClientEditProject } from '@/lib/permissions';
 import { useAuth } from '@/lib/AuthContext';
+
+const TEAM_ROLES = ['admin', 'developpeur', 'traffic_manager'];
 import { useToast } from '@/components/ui/use-toast';
 
 import TaskList from '@/components/portal/TaskList';
@@ -33,13 +35,17 @@ export default function ClientPortal() {
   const [masterUnlocked, setMasterUnlocked] = useState(() => isAdminUnlocked());
   const [showPermissions, setShowPermissions] = useState(false);
 
-  const { user: teamUser, isAuthenticated: isTeamAuthenticated } = useAuth();
-  // Membre équipe authentifié (admin/developpeur) → mode admin par défaut sur tous les projets
-  const isTeamAdmin = isTeamAuthenticated && !!teamUser;
-  const identity = isTeamAdmin
-    ? { name: teamUser.full_name || teamUser.email, email: teamUser.email }
+  const { user: authUser, isAuthenticated } = useAuth();
+  // Membre équipe authentifié (admin / developpeur / traffic_manager) → mode admin sur tous les projets
+  const isTeamAdmin = isAuthenticated && !!authUser && TEAM_ROLES.includes(authUser.role);
+  // Client authentifié via Base44 (rôle "client") → on prend son identité depuis l'auth
+  const isAuthenticatedClient = isAuthenticated && authUser?.role === 'client';
+  const identity = (isTeamAdmin || isAuthenticatedClient)
+    ? { name: authUser.full_name || authUser.email, email: authUser.email }
     : getClientIdentity();
-  const isAdmin = isTeamAdmin || isProjectAdmin(project, identity, masterUnlocked);
+  // Droits d'édition pour un client authentifié = membre du projet avec rôle edit/admin
+  const clientCanEdit = isAuthenticatedClient && canClientEditProject(project, identity);
+  const isAdmin = isTeamAdmin || isProjectAdmin(project, identity, masterUnlocked) || clientCanEdit;
 
   useEffect(() => {
     const init = async () => {
