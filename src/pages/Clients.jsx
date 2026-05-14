@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Building2, LogOut, Plus, Search, ArrowLeft } from 'lucide-react';
+import { Building2, LogOut, Plus, Search, ArrowLeft, Sparkles } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { isProjectManager } from '@/lib/permissions';
@@ -9,6 +9,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import ClientCard from '@/components/clients/ClientCard';
 import ClientFormDialog from '@/components/clients/ClientFormDialog';
+import ClientImportDialog from '@/components/clients/ClientImportDialog';
 import { useToast } from '@/components/ui/use-toast';
 
 export default function Clients() {
@@ -21,6 +22,7 @@ export default function Clients() {
   const [search, setSearch] = useState('');
   const [editing, setEditing] = useState(null);
   const [dialogOpen, setDialogOpen] = useState(false);
+  const [importOpen, setImportOpen] = useState(false);
 
   const canManage = isProjectManager(user);
 
@@ -55,6 +57,22 @@ export default function Clients() {
   const handleEdit = (client) => {
     setEditing(client);
     setDialogOpen(true);
+  };
+
+  const handleImported = (extracted) => {
+    // Pré-remplit un nouveau client avec les données extraites par l'IA
+    setEditing({
+      name: extracted.name || '',
+      contact_name: extracted.contact_name || '',
+      contact_email: extracted.contact_email || '',
+      notes: extracted.notes || '',
+      traffic_managers: [],
+    });
+    setDialogOpen(true);
+    toast({
+      title: '✨ Fiche pré-remplie',
+      description: 'Vérifiez les informations et complétez les Traffic Managers avant d\'enregistrer.',
+    });
   };
 
   const handleDelete = async (client) => {
@@ -158,15 +176,24 @@ export default function Clients() {
                 />
               </div>
               {canManage && (
-                <Button
-                  onClick={() => {
-                    setEditing(null);
-                    setDialogOpen(true);
-                  }}
-                  className="gap-2 rounded-xl"
-                >
-                  <Plus className="w-4 h-4" /> Nouveau client
-                </Button>
+                <>
+                  <Button
+                    onClick={() => setImportOpen(true)}
+                    variant="outline"
+                    className="gap-2 rounded-xl"
+                  >
+                    <Sparkles className="w-4 h-4" /> Import IA
+                  </Button>
+                  <Button
+                    onClick={() => {
+                      setEditing(null);
+                      setDialogOpen(true);
+                    }}
+                    className="gap-2 rounded-xl"
+                  >
+                    <Plus className="w-4 h-4" /> Nouveau client
+                  </Button>
+                </>
               )}
             </div>
           </div>
@@ -209,6 +236,12 @@ export default function Clients() {
         onOpenChange={setDialogOpen}
         client={editing}
         onSaved={handleSaved}
+      />
+
+      <ClientImportDialog
+        open={importOpen}
+        onOpenChange={setImportOpen}
+        onExtracted={handleImported}
       />
     </div>
   );
