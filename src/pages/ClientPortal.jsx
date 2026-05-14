@@ -18,8 +18,11 @@ import PermissionsPanel from '@/components/portal/PermissionsPanel';
 import BentoSidebar from '@/components/portal/BentoSidebar';
 import ThemeEditor from '@/components/portal/ThemeEditor';
 import ThemeApplier from '@/components/portal/ThemeApplier';
+import ProjectViewSwitcher from '@/components/portal/ProjectViewSwitcher';
+import KanbanBoard from '@/components/kanban/KanbanBoard';
 import { ProgressContent } from '@/components/portal/SystemTileContent';
 import { getOrderedTiles } from '@/lib/bentoTiles';
+import { isProjectManager, isTrafficManager, canEditTaskAsTeam, canMoveTaskAsTeam, isTaskCreator } from '@/lib/permissions';
 
 export default function ClientPortal() {
   const navigate = useNavigate();
@@ -34,6 +37,8 @@ export default function ClientPortal() {
   const [assigneeFilter, setAssigneeFilter] = useState(null);
   const [masterUnlocked, setMasterUnlocked] = useState(() => isAdminUnlocked());
   const [showPermissions, setShowPermissions] = useState(false);
+  const [view, setView] = useState('list'); // 'list' | 'kanban'
+  const [competencyTab, setCompetencyTab] = useState('ALL'); // 'ALL' | 'SEO' | 'SEA' | 'Data'
 
   const { user: authUser, isAuthenticated } = useAuth();
   // Membre équipe authentifié (admin / developpeur / traffic_manager) → mode admin sur tous les projets
@@ -279,10 +284,53 @@ export default function ClientPortal() {
   if (!project) return null;
 
   const filteredTasks = tasks.filter((t) => {
+    if (competencyTab !== 'ALL' && t.competency !== competencyTab) return false;
     if (!assigneeFilter) return true;
     if (assigneeFilter === '__unassigned__') return !t.assignee_name;
     return t.assignee_name === assigneeFilter;
   });
+
+  // Permissions équipe (rôles applicatifs)
+  const canConfigureColumns = isTeamAdmin && isProjectManager(authUser);
+  const canMoveKanban = isAdmin || (isTeamAdmin && canMoveTaskAsTeam(authUser));
+  const canAddViaKanban = isAdmin || isTeamAdmin;
+
+  const handleKanbanMove = async (task, newColumnId) => {
+    // Vérification permission : un Traffic Manager peut déplacer toutes les tâches
+    if (!canMoveKanban) return;
+    const updated = await base44.entities.Task.update(task.id, { kanban_column_id: newColumnId });
+    setTasks((prev) => prev.map((t) => (t.id === task.id ? updated : t)));
+    base44.entities.TaskHistory.create({
+      task_id: task.id,
+      project_id: task.project_id,
+      action: 'status_changed',
+      actor_name: identity?.name || 'Équipe',
+      actor_type: isTeamAdmin ? 'agency' : 'client',
+      old_value: task.kanban_column_id || '—',
+      new_value: newColumnId,
+      note: 'Déplacée sur le Kanban',
+    });
+  };
+
+  const handleKanbanCreate = async ({ title, kanban_column_id, competency }) => {
+    if (!canAddViaKanban) return;
+    const created = await base44.entities.Task.create({
+      project_id: project.id,
+      title,
+      kanban_column_id,
+      competency: competency || undefined,
+      status: 'todo',
+      priority: 'medium',
+      creator_email: identity?.email || authUser?.email || null,
+      creator_name: identity?.name || authUser?.full_name || null,
+    });
+    setTasks((prev) => [...prev, created]);
+  };
+
+  const handleColumnsChange = async (cols) => {
+    const updated = await base44.entities.Project.update(project.id, { kanban_columns: cols });
+    setProject(updated);
+  };
 
   const progressTile = getOrderedTiles(project).find((t) => t.type === 'progress');
 
@@ -372,20 +420,44 @@ export default function ClientPortal() {
                   ? "Suivez l'avancement et validez les étapes au fil de l'eau."
                   : 'Vous pouvez valider les tâches qui vous sont assignées, commenter et joindre des fichiers.'}
               </p>
-              <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
+              <ProjectViewSwitcher
+                view={view}
+                onViewChange={setView}
+                competency={competencyTab}
+                onCompetencyChange={setCompetencyTab}
+              />
+              {view === 'list' && (
+                <TaskFilters tasks={tasks} value={assigneeFilter} onChange={setAssigneeFilter} />
+              )}
             </div>
 
-            <TaskList
-              tasks={filteredTasks}
-              onToggle={handleToggleTask}
-              onOpen={setActiveTask}
-              onAdd={handleAddTask}
-              onReorder={handleReorder}
-              onSave={handleTaskSave}
-              isAdmin={isAdmin}
-              identity={identity}
-              members={project.members || []}
-            />
+            {view === 'kanban' ? (
+              <KanbanBoard
+                project={project}
+                tasks={filteredTasks}
+                competency={competencyTab === 'ALL' ? null : competencyTab}
+                canConfigure={canConfigureColumns}
+                canMove={canMoveKanban}
+                canAdd={canAddViaKanban}
+                identity={identity}
+                onTaskClick={setActiveTask}
+                onTaskMove={handleKanbanMove}
+                onTaskCreate={handleKanbanCreate}
+                onColumnsChange={handleColumnsChange}
+              />
+            ) : (
+              <TaskList
+                tasks={filteredTasks}
+                onToggle={handleToggleTask}
+                onOpen={setActiveTask}
+                onAdd={handleAddTask}
+                onReorder={handleReorder}
+                onSave={handleTaskSave}
+                isAdmin={isAdmin}
+                identity={identity}
+                members={project.members || []}
+              />
+            )}
 
             {showPermissions && (
               <div className="mt-10">

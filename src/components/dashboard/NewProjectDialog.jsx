@@ -1,9 +1,16 @@
-import React, { useState } from 'react';
+import React, { useEffect, useState } from 'react';
 import { Loader2, Sparkles } from 'lucide-react';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/select';
 import { base44 } from '@/api/base44Client';
 import { generateAccessToken } from '@/lib/maintenance';
 import QuickSetupDialog from '@/components/portal/QuickSetupDialog';
@@ -20,18 +27,30 @@ const DEFAULT_TILES = [
 export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
   const [form, setForm] = useState({
     name: '',
+    client_id: '',
     client_name: '',
     description: '',
     start_date: '',
     delivery_date: '',
   });
+  const [clients, setClients] = useState([]);
   const [saving, setSaving] = useState(false);
   const [quickSetupOpen, setQuickSetupOpen] = useState(false);
   const [createdProject, setCreatedProject] = useState(null);
 
+  useEffect(() => {
+    if (!open) return;
+    base44.entities.Client.list('-updated_date', 500).then((c) => setClients(c || []));
+  }, [open]);
+
   const reset = () => {
-    setForm({ name: '', client_name: '', description: '', start_date: '', delivery_date: '' });
+    setForm({ name: '', client_id: '', client_name: '', description: '', start_date: '', delivery_date: '' });
     setCreatedProject(null);
+  };
+
+  const handleClientChange = (clientId) => {
+    const c = clients.find((cl) => cl.id === clientId);
+    setForm((f) => ({ ...f, client_id: clientId, client_name: c?.name || f.client_name }));
   };
 
   const createProject = async () => {
@@ -47,6 +66,7 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     };
     if (!payload.start_date) delete payload.start_date;
     if (!payload.delivery_date) delete payload.delivery_date;
+    if (!payload.client_id) delete payload.client_id;
     const created = await base44.entities.Project.create(payload);
     setSaving(false);
     return created;
@@ -107,12 +127,26 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
             />
           </div>
           <div>
-            <label className="text-xs font-medium text-muted-foreground">Nom du client *</label>
+            <label className="text-xs font-medium text-muted-foreground">Client</label>
+            {clients.length > 0 ? (
+              <Select value={form.client_id} onValueChange={handleClientChange}>
+                <SelectTrigger className="mt-1">
+                  <SelectValue placeholder="Sélectionner un client existant…" />
+                </SelectTrigger>
+                <SelectContent>
+                  {clients.map((c) => (
+                    <SelectItem key={c.id} value={c.id}>
+                      {c.name}
+                    </SelectItem>
+                  ))}
+                </SelectContent>
+              </Select>
+            ) : null}
             <Input
               value={form.client_name}
-              onChange={(e) => setForm({ ...form, client_name: e.target.value })}
+              onChange={(e) => setForm({ ...form, client_name: e.target.value, client_id: '' })}
               className="mt-1"
-              placeholder="Ex: SNT2 / Abot.fr"
+              placeholder={clients.length > 0 ? 'ou saisir un nouveau nom de client *' : 'Nom du client *'}
             />
           </div>
           <div>
