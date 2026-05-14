@@ -29,12 +29,14 @@ import {
   AnalyticsSection,
   MissionSection,
 } from './ClientFormSections';
+import ServiceTagsSelector from './ServiceTagsSelector';
 
 const COMPETENCIES = ['SEO', 'SEA', 'Data'];
 
 const EMPTY_FORM = {
   name: '',
   notes: '',
+  service_tags: [],
   traffic_managers: [],
 };
 
@@ -48,6 +50,7 @@ export default function ClientFormDialog({ open, onOpenChange, client, onSaved }
     setForm({
       ...EMPTY_FORM,
       ...(client || {}),
+      service_tags: Array.isArray(client?.service_tags) ? client.service_tags : [],
       traffic_managers: Array.isArray(client?.traffic_managers) ? client.traffic_managers : [],
     });
     base44.entities.User.filter({ role: 'traffic_manager' }, '-created_date', 200).then((users) => {
@@ -114,6 +117,17 @@ export default function ClientFormDialog({ open, onOpenChange, client, onSaved }
         <p className="text-xs text-muted-foreground -mt-1">
           Tous les champs sont optionnels — remplissez ceux qui s'appliquent.
         </p>
+
+        {/* Taxonomies de service — toujours visibles en haut de la fiche */}
+        <div className="rounded-xl border border-border/60 bg-muted/30 p-3">
+          <div className="text-[11px] font-medium uppercase tracking-wider text-muted-foreground mb-2">
+            Services activés
+          </div>
+          <ServiceTagsSelector
+            value={form.service_tags}
+            onChange={(tags) => setForm({ ...form, service_tags: tags })}
+          />
+        </div>
 
         <Accordion
           type="multiple"

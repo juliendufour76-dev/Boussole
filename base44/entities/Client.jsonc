@@ -22,6 +22,19 @@
       ],
       "default": "active"
     },
+    "service_tags": {
+      "type": "array",
+      "description": "Taxonomies de service activ\u00e9es pour ce client (SEO/SEA/Data/Dev)",
+      "items": {
+        "type": "string",
+        "enum": [
+          "SEO",
+          "SEA",
+          "Data",
+          "Dev"
+        ]
+      }
+    },
     "traffic_managers": {
       "type": "array",
       "description": "Traffic Managers affect\u00e9s au client, avec leur comp\u00e9tence pour ce client.",

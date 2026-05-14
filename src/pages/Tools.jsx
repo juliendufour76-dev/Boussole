@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LogOut, Wrench, Briefcase, ArrowRight, Building2 } from 'lucide-react';
+import { LogOut, Wrench, Briefcase, ArrowRight, Building2, Package } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import UpSiteLogo from '@/components/UpSiteLogo';
@@ -20,6 +20,13 @@ const TOOLS = [
     description: 'Gérez vos clients et l\u2019affectation des Traffic Managers (SEO, SEA, Data).',
     icon: Building2,
     to: '/clients',
+  },
+  {
+    id: 'products',
+    title: 'Produits & Contrats',
+    description: 'Catalogue de prestations par taxonomie (SEO, SEA, Data, Dev) et contrats associés.',
+    icon: Package,
+    to: '/products',
   },
   {
     id: 'maintenance',

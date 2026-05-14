@@ -1,0 +1,52 @@
+{
+  "name": "ProductContract",
+  "type": "object",
+  "properties": {
+    "product_id": {
+      "type": "string",
+      "description": "ID du produit parent (Product.id)"
+    },
+    "name": {
+      "type": "string",
+      "description": "Nom du contrat / forfait (ex: Pack SEO Starter, AS de Pic 3h/mois\u2026)"
+    },
+    "description": {
+      "type": "string"
+    },
+    "billing_cycle": {
+      "type": "string",
+      "enum": [
+        "one_time",
+        "monthly",
+        "quarterly",
+        "yearly"
+      ],
+      "default": "monthly",
+      "description": "Cycle de facturation"
+    },
+    "amount": {
+      "type": "number",
+      "description": "Montant HT en \u20ac"
+    },
+    "duration_months": {
+      "type": "number",
+      "description": "Dur\u00e9e d'engagement en mois (0 = sans engagement)"
+    },
+    "scope": {
+      "type": "string",
+      "description": "P\u00e9rim\u00e8tre / inclus dans le contrat (texte libre)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "product_id",
+    "name"
+  ]
+}

@@ -9,16 +9,11 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
 import { MoreHorizontal } from 'lucide-react';
-
-const COMP_COLORS = {
-  SEO: 'bg-emerald-500/10 text-emerald-700 border-emerald-500/30',
-  SEA: 'bg-blue-500/10 text-blue-700 border-blue-500/30',
-  Data: 'bg-purple-500/10 text-purple-700 border-purple-500/30',
-};
+import ServiceTagsSelector from './ServiceTagsSelector';
 
 export default function ClientCard({ client, projectsCount = 0, onEdit, onDelete }) {
   const tms = client.traffic_managers || [];
-  const competencies = [...new Set(tms.map((tm) => tm.competency).filter(Boolean))];
+  const serviceTags = client.service_tags || [];
 
   return (
     <motion.div
@@ -57,17 +52,10 @@ export default function ClientCard({ client, projectsCount = 0, onEdit, onDelete
         </DropdownMenu>
       </div>
 
-      {/* Compétences */}
-      {competencies.length > 0 && (
-        <div className="flex flex-wrap gap-1 mb-4">
-          {competencies.map((c) => (
-            <span
-              key={c}
-              className={`text-[10px] px-2 py-0.5 rounded-full font-medium border ${COMP_COLORS[c] || ''}`}
-            >
-              {c}
-            </span>
-          ))}
+      {/* Taxonomies de service */}
+      {serviceTags.length > 0 && (
+        <div className="mb-4">
+          <ServiceTagsSelector value={serviceTags} readOnly size="sm" />
         </div>
       )}
 

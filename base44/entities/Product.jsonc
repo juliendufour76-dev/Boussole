@@ -1,0 +1,39 @@
+{
+  "name": "Product",
+  "type": "object",
+  "properties": {
+    "name": {
+      "type": "string",
+      "description": "Nom du produit / prestation"
+    },
+    "service_tag": {
+      "type": "string",
+      "enum": [
+        "SEO",
+        "SEA",
+        "Data",
+        "Dev"
+      ],
+      "description": "Taxonomie de service principale rattach\u00e9e au produit"
+    },
+    "description": {
+      "type": "string"
+    },
+    "deliverables": {
+      "type": "string",
+      "description": "Livrables associ\u00e9s (texte libre, markdown)"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "archived"
+      ],
+      "default": "active"
+    }
+  },
+  "required": [
+    "name",
+    "service_tag"
+  ]
+}
