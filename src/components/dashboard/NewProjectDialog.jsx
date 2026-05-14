@@ -14,6 +14,7 @@ import {
 import { base44 } from '@/api/base44Client';
 import { generateAccessToken } from '@/lib/maintenance';
 import QuickSetupDialog from '@/components/portal/QuickSetupDialog';
+import ServiceTagPicker from '@/components/ServiceTagPicker';
 
 const DEFAULT_TILES = [
   { id: 'tile_progress', type: 'progress', label: 'Avancement', icon: 'TrendingUp', width: 2, order: 0, system: true },
@@ -30,6 +31,7 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     client_id: '',
     client_name: '',
     description: '',
+    service_tag: '',
     start_date: '',
     delivery_date: '',
   });
@@ -44,7 +46,7 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
   }, [open]);
 
   const reset = () => {
-    setForm({ name: '', client_id: '', client_name: '', description: '', start_date: '', delivery_date: '' });
+    setForm({ name: '', client_id: '', client_name: '', description: '', service_tag: '', start_date: '', delivery_date: '' });
     setCreatedProject(null);
   };
 
@@ -67,6 +69,7 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     if (!payload.start_date) delete payload.start_date;
     if (!payload.delivery_date) delete payload.delivery_date;
     if (!payload.client_id) delete payload.client_id;
+    if (!payload.service_tag) delete payload.service_tag;
     const created = await base44.entities.Project.create(payload);
     setSaving(false);
     return created;
@@ -148,6 +151,15 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
               className="mt-1"
               placeholder={clients.length > 0 ? 'ou saisir un nouveau nom de client *' : 'Nom du client *'}
             />
+          </div>
+          <div>
+            <label className="text-xs font-medium text-muted-foreground">Taxonomie de service</label>
+            <div className="mt-1.5">
+              <ServiceTagPicker
+                value={form.service_tag}
+                onChange={(tag) => setForm({ ...form, service_tag: tag || '' })}
+              />
+            </div>
           </div>
           <div>
             <label className="text-xs font-medium text-muted-foreground">Description</label>

@@ -18,6 +18,8 @@ import { fr } from 'date-fns/locale';
 import { cn } from '@/lib/utils';
 import ReactMarkdown from 'react-markdown';
 import { getOrderedTiles, reindex } from '@/lib/bentoTiles';
+import ServiceTagPicker from '@/components/ServiceTagPicker';
+import { SERVICE_TAGS } from '@/lib/serviceTags';
 
 function ProjectDateEditor({ value, onChange, canEdit, children }) {
   const [open, setOpen] = useState(false);
@@ -145,6 +147,46 @@ export default function BentoSidebar({
                 <span className="text-[9px] uppercase tracking-wider px-1.5 py-0.5 rounded-full bg-foreground text-background font-medium">
                   Admin
                 </span>
+              )}
+              {/* Tag de service — lecture seule pour clients, éditable pour admin via popover */}
+              {project.service_tag && !isAdmin && (() => {
+                const cfg = SERVICE_TAGS[project.service_tag];
+                if (!cfg) return null;
+                return (
+                  <span
+                    className="text-[10px] font-semibold px-2 py-0.5 rounded-full"
+                    style={{ background: cfg.bg, color: cfg.fg }}
+                  >
+                    {cfg.label}
+                  </span>
+                );
+              })()}
+              {isAdmin && (
+                <Popover>
+                  <PopoverTrigger asChild>
+                    <button
+                      className="inline-flex items-center gap-1 text-[10px] font-semibold px-2 py-0.5 rounded-full transition border hover:bg-muted/60"
+                      style={(() => {
+                        const cfg = project.service_tag && SERVICE_TAGS[project.service_tag];
+                        return cfg
+                          ? { background: cfg.bg, color: cfg.fg, borderColor: cfg.ring }
+                          : { borderColor: 'rgba(0,0,0,0.15)', color: 'rgba(0,0,0,0.55)' };
+                      })()}
+                      title="Changer la taxonomie de service"
+                    >
+                      {project.service_tag ? SERVICE_TAGS[project.service_tag]?.label : '+ Service'}
+                    </button>
+                  </PopoverTrigger>
+                  <PopoverContent align="start" className="w-auto p-2">
+                    <div className="text-[10px] uppercase tracking-wider text-muted-foreground mb-2 px-1">
+                      Taxonomie de service
+                    </div>
+                    <ServiceTagPicker
+                      value={project.service_tag}
+                      onChange={(tag) => onProjectSave?.({ service_tag: tag || null })}
+                    />
+                  </PopoverContent>
+                </Popover>
               )}
               {isAdmin && (
                 <button

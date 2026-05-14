@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LogOut } from 'lucide-react';
+import { ArrowLeft, LogOut } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@/lib/clientPortal';
 import { isAdminUnlocked, lockAdmin, isProjectAdmin, canClientEditProject } from '@/lib/permissions';
@@ -353,6 +353,16 @@ export default function ClientPortal() {
                 onChange={(theme) => handleProjectSave({ theme })}
               />
             )}
+            {isTeamAdmin && (
+              <button
+                onClick={() => navigate('/tools')}
+                className="flex items-center gap-1.5 text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
+                title="Retour aux outils"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" />
+                Retour aux outils
+              </button>
+            )}
             <button
               onClick={() => setShowPermissions((s) => !s)}
               className="text-xs text-muted-foreground hover:text-foreground transition px-3 py-1.5 rounded-full hover:bg-muted"
@@ -377,9 +387,10 @@ export default function ClientPortal() {
       <ThemeApplier theme={project.theme} />
 
       <main className="w-full px-6 lg:px-10 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[35fr_65fr] gap-8 items-start">
-          {/* LEFT — Bento sidebar (sticky) */}
-          <div className="lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
+        <div className="grid grid-cols-1 lg:grid-cols-[80fr_20fr] gap-8 items-start">
+          {/* LEFT — Tâches (80% — colonne principale) */}
+          {/* RIGHT — Bento sidebar (20% — sticky) */}
+          <div className="lg:order-2 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
             <BentoSidebar
               project={project}
               identity={identity}
@@ -395,12 +406,12 @@ export default function ClientPortal() {
             />
           </div>
 
-          {/* RIGHT — Tasks */}
+          {/* LEFT — Tasks (80%) */}
           <motion.section
             initial={{ opacity: 0, y: 8 }}
             animate={{ opacity: 1, y: 0 }}
             transition={{ duration: 0.4 }}
-            className="min-w-0"
+            className="min-w-0 lg:order-1"
           >
             {progressTile && tasks.length > 0 && (
               <div className="mb-6">

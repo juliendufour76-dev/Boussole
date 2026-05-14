@@ -20,6 +20,16 @@
     "description": {
       "type": "string"
     },
+    "service_tag": {
+      "type": "string",
+      "enum": [
+        "SEO",
+        "SEA",
+        "Data",
+        "Dev"
+      ],
+      "description": "Taxonomie de service du projet (issue du catalogue produits)"
+    },
     "access_token": {
       "type": "string",
       "description": "Token unique pour l'acc\u00e8s client sans inscription"
