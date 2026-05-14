@@ -6,9 +6,13 @@
       "type": "string",
       "description": "Nom du projet"
     },
+    "client_id": {
+      "type": "string",
+      "description": "ID du Client (entit\u00e9 Client) auquel le projet est rattach\u00e9"
+    },
     "client_name": {
       "type": "string",
-      "description": "Nom du client"
+      "description": "Nom du client (d\u00e9normalis\u00e9 pour affichage rapide)"
     },
     "client_email": {
       "type": "string"
@@ -68,6 +72,25 @@
       "type": "string",
       "description": "Adresse e-mail d'exp\u00e9diteur pour les notifications du projet (sender name + reply-to)"
     },
+    "kanban_columns": {
+      "type": "array",
+      "description": "Colonnes Kanban configurables par projet (id, label, ordre). Si vide, on utilise les colonnes par d\u00e9faut.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string"
+          },
+          "label": {
+            "type": "string"
+          },
+          "order": {
+            "type": "number",
+            "default": 0
+          }
+        }
+      }
+    },
     "members": {
       "type": "array",
       "description": "Membres du projet avec leurs r\u00f4les (lecture / \u00e9dition / admin)",
@@ -88,6 +111,15 @@
               "admin"
             ],
             "default": "edit"
+          },
+          "competency": {
+            "type": "string",
+            "description": "Comp\u00e9tence du membre sur ce projet (SEO/SEA/Data) - applicable aux Traffic Managers",
+            "enum": [
+              "SEO",
+              "SEA",
+              "Data"
+            ]
           },
           "slack_webhook_url": {
             "type": "string",

@@ -29,6 +29,11 @@ const PUBLIC_PATHS = new Set([
   '/maintenance/ticket',
 ]);
 
+// Rôles équipe ayant accès aux Projets Web (Boussole)
+const PROJECT_TEAM_ROLES = ['developpeur', 'manager', 'traffic_manager'];
+// Rôles équipe ayant accès au module Maintenance
+const MAINTENANCE_TEAM_ROLES = ['developpeur', 'manager'];
+
 /**
  * Wrapper qui protège les pages internes (équipe).
  * - Affiche le loader pendant la vérification d'auth.
@@ -89,11 +94,11 @@ const AuthenticatedApp = () => {
       <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
       <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
 
-      {/* Team routes — admin (full) + developpeur (Boussole + Maintenance) */}
+      {/* Team routes — admin (full) + manager/traffic_manager/developpeur selon le module */}
       <Route
         path="/tools"
         element={
-          <TeamRoute allow={['developpeur']}>
+          <TeamRoute allow={PROJECT_TEAM_ROLES}>
             <Tools />
           </TeamRoute>
         }
@@ -101,7 +106,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/webprojects"
         element={
-          <TeamRoute allow={['developpeur']}>
+          <TeamRoute allow={PROJECT_TEAM_ROLES}>
             <WebProjects />
           </TeamRoute>
         }
@@ -111,7 +116,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/maintenance"
         element={
-          <TeamRoute allow={['developpeur']}>
+          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
             <MaintenanceTickets />
           </TeamRoute>
         }
@@ -119,7 +124,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/maintenance/sites"
         element={
-          <TeamRoute allow={['developpeur']}>
+          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
             <MaintenanceSites />
           </TeamRoute>
         }
@@ -127,7 +132,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/maintenance/settings"
         element={
-          <TeamRoute allow={['developpeur']}>
+          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
             <MaintenanceSettings />
           </TeamRoute>
         }

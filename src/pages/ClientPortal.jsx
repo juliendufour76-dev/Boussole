@@ -7,7 +7,7 @@ import { getProjectTokenFromUrl, loadProjectByToken, getClientIdentity } from '@
 import { isAdminUnlocked, lockAdmin, isProjectAdmin, canClientEditProject } from '@/lib/permissions';
 import { useAuth } from '@/lib/AuthContext';
 
-const TEAM_ROLES = ['admin', 'developpeur', 'traffic_manager'];
+const TEAM_ROLES = ['admin', 'manager', 'developpeur', 'traffic_manager'];
 import { useToast } from '@/components/ui/use-toast';
 
 import TaskList from '@/components/portal/TaskList';
@@ -201,6 +201,8 @@ export default function ClientPortal() {
       status: 'todo',
       priority: 'medium',
       order: nextOrder,
+      creator_email: identity?.email || authUser?.email || null,
+      creator_name: identity?.name || authUser?.full_name || null,
     });
     setTasks((prev) => [...prev, created]);
     base44.entities.TaskHistory.create({

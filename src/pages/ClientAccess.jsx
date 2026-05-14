@@ -10,7 +10,7 @@ import { useAuth } from '@/lib/AuthContext';
 import UpSiteLogo from '@/components/UpSiteLogo';
 
 const SUPPORT_EMAIL = 'julien.dufour@pumpup.fr';
-const TEAM_ROLES = ['admin', 'developpeur', 'traffic_manager'];
+const TEAM_ROLES = ['admin', 'manager', 'developpeur', 'traffic_manager'];
 
 export default function ClientAccess() {
   const navigate = useNavigate();

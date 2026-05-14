@@ -65,10 +65,66 @@ export function isTaskAssignee(task, identity) {
   );
 }
 
+export function isTaskCreator(task, identity) {
+  if (!task || !identity?.email) return false;
+  const email = identity.email.trim().toLowerCase();
+  return (
+    (task.creator_email || '').trim().toLowerCase() === email ||
+    (task.created_by || '').trim().toLowerCase() === email
+  );
+}
+
 export function canToggleTask(task, identity, isAdmin, project) {
   if (isAdmin) return true;
   const role = getMemberRole(project, identity);
   if (role === 'read') return false;
   // edit role can toggle assigned tasks; default behavior
   return isTaskAssignee(task, identity);
+}
+
+// --- Rôles applicatifs (équipe) ---
+// admin & manager = full power sur les projets web
+// traffic_manager = peut voir tous les projets, créer/éditer/supprimer SES propres tâches
+// developpeur = accès Boussole + Maintenance
+// client = portail client
+
+export const TEAM_ROLES = ['admin', 'manager', 'developpeur', 'traffic_manager'];
+export const PROJECT_MANAGER_ROLES = ['admin', 'manager'];
+
+export function isProjectManager(user) {
+  return !!user && PROJECT_MANAGER_ROLES.includes(user.role);
+}
+
+export function isTrafficManager(user) {
+  return user?.role === 'traffic_manager';
+}
+
+// Peut éditer / supprimer la tâche dans un contexte "Projets Web" (équipe)
+// - admin/manager : oui sur toutes les tâches
+// - traffic_manager : uniquement les tâches qu'il a créées
+// - autres rôles équipe : non
+export function canEditTaskAsTeam(task, user) {
+  if (!user) return false;
+  if (isProjectManager(user)) return true;
+  if (isTrafficManager(user)) {
+    return isTaskCreator(task, { email: user.email });
+  }
+  return false;
+}
+
+// Peut déplacer la tâche (drag & drop Kanban)
+// - admin/manager : oui
+// - traffic_manager : oui (toutes les tâches, conformément à la spec)
+// - client : non
+export function canMoveTaskAsTeam(user) {
+  if (!user) return false;
+  return isProjectManager(user) || isTrafficManager(user);
+}
+
+// Peut commenter la tâche
+// - tous les rôles équipe : oui
+// - client : oui (par défaut)
+export function canCommentTask(user) {
+  if (!user) return false;
+  return TEAM_ROLES.includes(user.role) || user.role === 'client';
 }
