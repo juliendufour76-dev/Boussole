@@ -4,21 +4,23 @@
   "properties": {
     "name": {
       "type": "string",
-      "description": "Nom du client (entreprise)"
-    },
-    "contact_name": {
-      "type": "string",
-      "description": "Nom du contact principal c\u00f4t\u00e9 client"
-    },
-    "contact_email": {
-      "type": "string",
-      "description": "E-mail du contact principal"
+      "description": "Nom du client (entreprise / raison sociale)"
     },
     "logo_url": {
       "type": "string"
     },
     "notes": {
-      "type": "string"
+      "type": "string",
+      "description": "Notes libres / synth\u00e8se du contexte client"
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "active",
+        "paused",
+        "archived"
+      ],
+      "default": "active"
     },
     "traffic_managers": {
       "type": "array",
@@ -43,14 +45,273 @@
         }
       }
     },
-    "status": {
+    "contact_name": {
+      "type": "string",
+      "description": "Nom de l'interlocuteur principal"
+    },
+    "contact_email": {
+      "type": "string",
+      "description": "E-mail de l'interlocuteur principal"
+    },
+    "contact_role": {
+      "type": "string",
+      "description": "Fonction de l'interlocuteur principal"
+    },
+    "contact_2_name": {
+      "type": "string"
+    },
+    "contact_2_email": {
+      "type": "string"
+    },
+    "contact_2_role": {
+      "type": "string"
+    },
+    "kickoff_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date de l'entretien Kick-Off"
+    },
+    "consultant_seo": {
+      "type": "string",
+      "description": "Consultant SEO Powertrafic r\u00e9f\u00e9rent"
+    },
+    "consultant_sea": {
+      "type": "string",
+      "description": "Consultant SEA Powertrafic r\u00e9f\u00e9rent"
+    },
+    "main_website": {
+      "type": "string",
+      "description": "URL du site web principal"
+    },
+    "other_websites": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      },
+      "description": "URLs des autres sites web"
+    },
+    "business_type": {
       "type": "string",
       "enum": [
-        "active",
-        "paused",
-        "archived"
+        "lead_gen",
+        "e_commerce",
+        "mixed",
+        "other"
       ],
-      "default": "active"
+      "description": "Type d'activit\u00e9 : g\u00e9n\u00e9ration de contacts, vente en ligne, mixte"
+    },
+    "company_history": {
+      "type": "string",
+      "description": "Historique de l'entreprise"
+    },
+    "objective_global": {
+      "type": "string",
+      "description": "Objectif global de l'entreprise"
+    },
+    "objective_digital": {
+      "type": "string",
+      "description": "Objectif digital"
+    },
+    "objective_launch": {
+      "type": "string",
+      "description": "Objectif de lancement"
+    },
+    "objective_diversification": {
+      "type": "string",
+      "description": "Objectif de diversification"
+    },
+    "positioning": {
+      "type": "string",
+      "description": "Positionnement de la marque"
+    },
+    "target_audience": {
+      "type": "string",
+      "description": "Cible / persona"
+    },
+    "geographic_targeting": {
+      "type": "string",
+      "description": "Ciblage g\u00e9ographique"
+    },
+    "competitors": {
+      "type": "string",
+      "description": "Principaux concurrents"
+    },
+    "value_propositions": {
+      "type": "string",
+      "description": "Valeurs ajout\u00e9es de l'entreprise"
+    },
+    "sea": {
+      "type": "object",
+      "description": "Communication SEA (Google Ads / Bing Ads)",
+      "properties": {
+        "managed_by": {
+          "type": "string"
+        },
+        "budget": {
+          "type": "string"
+        },
+        "previous_results": {
+          "type": "string"
+        },
+        "strategic_keywords": {
+          "type": "string"
+        },
+        "launch_budgets": {
+          "type": "string"
+        },
+        "campaign_types": {
+          "type": "string"
+        },
+        "landing_pages": {
+          "type": "string"
+        },
+        "geo_zone": {
+          "type": "string"
+        },
+        "target_audiences": {
+          "type": "string"
+        },
+        "excluded_audiences": {
+          "type": "string"
+        },
+        "key_messages": {
+          "type": "string"
+        }
+      }
+    },
+    "seo": {
+      "type": "object",
+      "description": "Communication SEO (Onsite / Offsite)",
+      "properties": {
+        "managed_by": {
+          "type": "string"
+        },
+        "budget": {
+          "type": "string"
+        },
+        "previous_results": {
+          "type": "string"
+        },
+        "target_queries": {
+          "type": "string"
+        },
+        "strategic_pages": {
+          "type": "string"
+        },
+        "content_strategy": {
+          "type": "string"
+        },
+        "netlinking_budget": {
+          "type": "string"
+        },
+        "tech_contact": {
+          "type": "string"
+        }
+      }
+    },
+    "other_channels": {
+      "type": "object",
+      "description": "Autres canaux : salon, presse, TV, radio, emailing, comparateurs",
+      "properties": {
+        "managed_by": {
+          "type": "string"
+        },
+        "budget": {
+          "type": "string"
+        },
+        "previous_results": {
+          "type": "string"
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "platform": {
+      "type": "object",
+      "description": "Plateforme commerciale digitale & business model",
+      "properties": {
+        "cms": {
+          "type": "string"
+        },
+        "maintenance": {
+          "type": "string"
+        },
+        "monthly_sessions": {
+          "type": "string"
+        },
+        "monthly_conversions": {
+          "type": "string"
+        },
+        "conversion_rate": {
+          "type": "string"
+        },
+        "annual_revenue_n1": {
+          "type": "string"
+        },
+        "digital_revenue_share": {
+          "type": "string"
+        },
+        "recurrence_rate": {
+          "type": "string"
+        }
+      }
+    },
+    "traffic_breakdown": {
+      "type": "object",
+      "description": "R\u00e9partition du trafic (en %)",
+      "properties": {
+        "seo_pct": {
+          "type": "string"
+        },
+        "email_pct": {
+          "type": "string"
+        },
+        "social_pct": {
+          "type": "string"
+        },
+        "ads_pct": {
+          "type": "string"
+        }
+      }
+    },
+    "analytics_config": {
+      "type": "object",
+      "description": "Configuration Google Analytics",
+      "properties": {
+        "gtm": {
+          "type": "string"
+        },
+        "ga_audience_script": {
+          "type": "string"
+        },
+        "conversion_funnel": {
+          "type": "string"
+        },
+        "ecommerce_tracking": {
+          "type": "string"
+        },
+        "cookie_solution": {
+          "type": "string"
+        }
+      }
+    },
+    "mission_quantitative_goal": {
+      "type": "string"
+    },
+    "mission_qualitative_goal": {
+      "type": "string"
+    },
+    "mission_other_goals": {
+      "type": "string"
+    },
+    "agency_expectations": {
+      "type": "string",
+      "description": "Attentes vis-\u00e0-vis de l'agence"
+    },
+    "mission_letter_url": {
+      "type": "string",
+      "description": "Lien vers la lettre de mission"
     }
   },
   "required": [

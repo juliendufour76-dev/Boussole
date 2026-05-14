@@ -5,6 +5,12 @@ import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Button } from '@/components/ui/button';
 import {
+  Accordion,
+  AccordionContent,
+  AccordionItem,
+  AccordionTrigger,
+} from '@/components/ui/accordion';
+import {
   Select,
   SelectContent,
   SelectItem,
@@ -12,30 +18,38 @@ import {
   SelectValue,
 } from '@/components/ui/select';
 import { base44 } from '@/api/base44Client';
+import {
+  IdentitySection,
+  CompanySection,
+  MarketingSection,
+  SEASection,
+  SEOSection,
+  OtherChannelsSection,
+  PlatformSection,
+  AnalyticsSection,
+  MissionSection,
+} from './ClientFormSections';
 
 const COMPETENCIES = ['SEO', 'SEA', 'Data'];
 
+const EMPTY_FORM = {
+  name: '',
+  notes: '',
+  traffic_managers: [],
+};
+
 export default function ClientFormDialog({ open, onOpenChange, client, onSaved }) {
-  const [form, setForm] = useState({
-    name: '',
-    contact_name: '',
-    contact_email: '',
-    notes: '',
-    traffic_managers: [],
-  });
+  const [form, setForm] = useState(EMPTY_FORM);
   const [trafficManagers, setTrafficManagers] = useState([]);
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
     if (!open) return;
     setForm({
-      name: client?.name || '',
-      contact_name: client?.contact_name || '',
-      contact_email: client?.contact_email || '',
-      notes: client?.notes || '',
+      ...EMPTY_FORM,
+      ...(client || {}),
       traffic_managers: Array.isArray(client?.traffic_managers) ? client.traffic_managers : [],
     });
-    // Charger la liste des Traffic Managers disponibles
     base44.entities.User.filter({ role: 'traffic_manager' }, '-created_date', 200).then((users) => {
       setTrafficManagers(users || []);
     });
@@ -44,11 +58,11 @@ export default function ClientFormDialog({ open, onOpenChange, client, onSaved }
   const addTrafficManager = (email) => {
     const user = trafficManagers.find((u) => u.email === email);
     if (!user) return;
-    if (form.traffic_managers.some((tm) => tm.email === email)) return;
+    if ((form.traffic_managers || []).some((tm) => tm.email === email)) return;
     setForm((f) => ({
       ...f,
       traffic_managers: [
-        ...f.traffic_managers,
+        ...(f.traffic_managers || []),
         {
           email: user.email,
           name: user.full_name || user.email,
@@ -76,6 +90,11 @@ export default function ClientFormDialog({ open, onOpenChange, client, onSaved }
     if (!form.name) return;
     setSaving(true);
     const payload = { ...form, status: client?.status || 'active' };
+    // Nettoyage : ne pas envoyer les champs non sérialisables
+    delete payload.id;
+    delete payload.created_date;
+    delete payload.updated_date;
+    delete payload.created_by;
     const saved = client?.id
       ? await base44.entities.Client.update(client.id, payload)
       : await base44.entities.Client.create(payload);
@@ -85,124 +104,187 @@ export default function ClientFormDialog({ open, onOpenChange, client, onSaved }
   };
 
   const availableTMs = trafficManagers.filter(
-    (u) => !form.traffic_managers.some((tm) => tm.email === u.email)
+    (u) => !(form.traffic_managers || []).some((tm) => tm.email === u.email)
   );
 
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
-      <DialogContent className="max-w-lg">
+      <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
         <DialogTitle>{client?.id ? 'Modifier le client' : 'Nouveau client'}</DialogTitle>
+        <p className="text-xs text-muted-foreground -mt-1">
+          Tous les champs sont optionnels — remplissez ceux qui s'appliquent.
+        </p>
 
-        <div className="space-y-3 pt-2">
-          <div>
-            <label className="text-xs font-medium text-muted-foreground">Nom du client *</label>
-            <Input
-              value={form.name}
-              onChange={(e) => setForm({ ...form, name: e.target.value })}
-              className="mt-1"
-              placeholder="Ex: Abot SAS"
-            />
-          </div>
+        <Accordion
+          type="multiple"
+          defaultValue={['identity']}
+          className="w-full"
+        >
+          <AccordionItem value="identity">
+            <AccordionTrigger className="text-sm font-medium">
+              1 — Identité & Contact
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <IdentitySection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
 
-          <div className="grid grid-cols-2 gap-3">
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">Contact</label>
-              <Input
-                value={form.contact_name}
-                onChange={(e) => setForm({ ...form, contact_name: e.target.value })}
-                className="mt-1"
-                placeholder="Nom du contact"
-              />
-            </div>
-            <div>
-              <label className="text-xs font-medium text-muted-foreground">E-mail</label>
-              <Input
-                type="email"
-                value={form.contact_email}
-                onChange={(e) => setForm({ ...form, contact_email: e.target.value })}
-                className="mt-1"
-                placeholder="contact@client.fr"
-              />
-            </div>
-          </div>
+          <AccordionItem value="company">
+            <AccordionTrigger className="text-sm font-medium">
+              2 — Entreprise
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <CompanySection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
 
-          <div>
-            <label className="text-xs font-medium text-muted-foreground">Notes</label>
-            <Textarea
-              value={form.notes}
-              onChange={(e) => setForm({ ...form, notes: e.target.value })}
-              className="mt-1 min-h-[80px]"
-              placeholder="Informations utiles, contexte…"
-            />
-          </div>
+          <AccordionItem value="marketing">
+            <AccordionTrigger className="text-sm font-medium">
+              3 — Marketing & Positionnement
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <MarketingSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
 
-          {/* Traffic Managers affectés */}
-          <div>
-            <label className="text-xs font-medium text-muted-foreground">Traffic Managers</label>
-            <div className="mt-1 space-y-2">
-              {form.traffic_managers.length === 0 && (
-                <p className="text-xs text-muted-foreground italic">
-                  Aucun Traffic Manager affecté pour le moment.
-                </p>
-              )}
-              {form.traffic_managers.map((tm, idx) => (
-                <div
-                  key={tm.email}
-                  className="flex items-center gap-2 p-2 rounded-lg border border-border/60 bg-background"
-                >
-                  <div className="flex-1 min-w-0">
-                    <div className="text-sm font-medium truncate">{tm.name}</div>
-                    <div className="text-[11px] text-muted-foreground truncate">{tm.email}</div>
-                  </div>
-                  <Select
-                    value={tm.competency}
-                    onValueChange={(v) => updateTM(idx, { competency: v })}
+          <AccordionItem value="sea">
+            <AccordionTrigger className="text-sm font-medium">
+              4 — Communication SEA
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <SEASection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="seo">
+            <AccordionTrigger className="text-sm font-medium">
+              5 — Communication SEO
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <SEOSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="other">
+            <AccordionTrigger className="text-sm font-medium">
+              6 — Autres canaux
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <OtherChannelsSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="platform">
+            <AccordionTrigger className="text-sm font-medium">
+              7 — Plateforme & Business model
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <PlatformSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="analytics">
+            <AccordionTrigger className="text-sm font-medium">
+              8 — Trafic & Analytics
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <AnalyticsSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="mission">
+            <AccordionTrigger className="text-sm font-medium">
+              9 — Objectifs de la mission
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <MissionSection form={form} setForm={setForm} />
+            </AccordionContent>
+          </AccordionItem>
+
+          <AccordionItem value="team">
+            <AccordionTrigger className="text-sm font-medium">
+              👥 Traffic Managers affectés
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <div className="space-y-2">
+                {(form.traffic_managers || []).length === 0 && (
+                  <p className="text-xs text-muted-foreground italic">
+                    Aucun Traffic Manager affecté pour le moment.
+                  </p>
+                )}
+                {(form.traffic_managers || []).map((tm, idx) => (
+                  <div
+                    key={tm.email}
+                    className="flex items-center gap-2 p-2 rounded-lg border border-border/60 bg-background"
                   >
-                    <SelectTrigger className="w-24 h-8 text-xs">
-                      <SelectValue />
+                    <div className="flex-1 min-w-0">
+                      <div className="text-sm font-medium truncate">{tm.name}</div>
+                      <div className="text-[11px] text-muted-foreground truncate">{tm.email}</div>
+                    </div>
+                    <Select
+                      value={tm.competency}
+                      onValueChange={(v) => updateTM(idx, { competency: v })}
+                    >
+                      <SelectTrigger className="w-24 h-8 text-xs">
+                        <SelectValue />
+                      </SelectTrigger>
+                      <SelectContent>
+                        {COMPETENCIES.map((c) => (
+                          <SelectItem key={c} value={c} className="text-xs">
+                            {c}
+                          </SelectItem>
+                        ))}
+                      </SelectContent>
+                    </Select>
+                    <Button
+                      type="button"
+                      size="icon"
+                      variant="ghost"
+                      onClick={() => removeTM(idx)}
+                      className="h-8 w-8 shrink-0"
+                    >
+                      <X className="w-3.5 h-3.5" />
+                    </Button>
+                  </div>
+                ))}
+
+                {availableTMs.length > 0 && (
+                  <Select value="" onValueChange={addTrafficManager}>
+                    <SelectTrigger className="w-full h-9 text-xs">
+                      <span className="flex items-center gap-1.5 text-muted-foreground">
+                        <Plus className="w-3.5 h-3.5" />
+                        Ajouter un Traffic Manager
+                      </span>
                     </SelectTrigger>
                     <SelectContent>
-                      {COMPETENCIES.map((c) => (
-                        <SelectItem key={c} value={c} className="text-xs">
-                          {c}
+                      {availableTMs.map((u) => (
+                        <SelectItem key={u.email} value={u.email} className="text-xs">
+                          {u.full_name || u.email}
                         </SelectItem>
                       ))}
                     </SelectContent>
                   </Select>
-                  <Button
-                    type="button"
-                    size="icon"
-                    variant="ghost"
-                    onClick={() => removeTM(idx)}
-                    className="h-8 w-8 shrink-0"
-                  >
-                    <X className="w-3.5 h-3.5" />
-                  </Button>
-                </div>
-              ))}
+                )}
+              </div>
+            </AccordionContent>
+          </AccordionItem>
 
-              {availableTMs.length > 0 && (
-                <Select value="" onValueChange={addTrafficManager}>
-                  <SelectTrigger className="w-full h-9 text-xs">
-                    <span className="flex items-center gap-1.5 text-muted-foreground">
-                      <Plus className="w-3.5 h-3.5" />
-                      Ajouter un Traffic Manager
-                    </span>
-                  </SelectTrigger>
-                  <SelectContent>
-                    {availableTMs.map((u) => (
-                      <SelectItem key={u.email} value={u.email} className="text-xs">
-                        {u.full_name || u.email}
-                      </SelectItem>
-                    ))}
-                  </SelectContent>
-                </Select>
-              )}
-            </div>
-          </div>
-        </div>
+          <AccordionItem value="notes">
+            <AccordionTrigger className="text-sm font-medium">
+              📝 Notes libres
+            </AccordionTrigger>
+            <AccordionContent className="pt-2 pb-4">
+              <Textarea
+                value={form.notes || ''}
+                onChange={(e) => setForm({ ...form, notes: e.target.value })}
+                className="min-h-[100px]"
+                placeholder="Informations utiles, contexte, synthèse…"
+              />
+            </AccordionContent>
+          </AccordionItem>
+        </Accordion>
 
-        <div className="flex justify-end gap-2 pt-2">
+        <div className="flex justify-end gap-2 pt-3 sticky bottom-0 bg-background border-t border-border/40 -mx-6 px-6 pb-2 mt-2">
           <Button variant="ghost" onClick={() => onOpenChange(false)}>
             Annuler
           </Button>

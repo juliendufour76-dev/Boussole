@@ -60,18 +60,17 @@ export default function Clients() {
   };
 
   const handleImported = (extracted) => {
-    // Pré-remplit un nouveau client avec les données extraites par l'IA
+    // Pré-remplit un nouveau client avec TOUS les champs extraits par l'IA.
+    // On retire les champs méta non persistés en base (detected_competencies, confidence).
+    const { detected_competencies, confidence, ...clientFields } = extracted || {};
     setEditing({
-      name: extracted.name || '',
-      contact_name: extracted.contact_name || '',
-      contact_email: extracted.contact_email || '',
-      notes: extracted.notes || '',
+      ...clientFields,
       traffic_managers: [],
     });
     setDialogOpen(true);
     toast({
       title: '✨ Fiche pré-remplie',
-      description: 'Vérifiez les informations et complétez les Traffic Managers avant d\'enregistrer.',
+      description: 'Vérifiez les informations dans chaque section avant d\'enregistrer.',
     });
   };
 
