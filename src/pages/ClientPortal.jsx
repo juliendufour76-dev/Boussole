@@ -387,7 +387,7 @@ export default function ClientPortal() {
       <ThemeApplier theme={project.theme} />
 
       <main className="w-full px-6 lg:px-10 py-6">
-        <div className="grid grid-cols-1 lg:grid-cols-[80fr_20fr] gap-8 items-start">
+        <div className="grid grid-cols-1 lg:grid-cols-[70fr_30fr] gap-8 items-start">
           {/* LEFT — Tâches (80% — colonne principale) */}
           {/* RIGHT — Bento sidebar (20% — sticky) */}
           <div className="lg:order-2 lg:sticky lg:top-[72px] lg:max-h-[calc(100vh-88px)] lg:overflow-y-auto scrollbar-thin lg:pr-1">
