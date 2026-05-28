@@ -2,8 +2,16 @@ import React, { createContext, useState, useContext, useEffect } from 'react';
 import { base44 } from '@/api/base44Client';
 import { appParams } from '@/lib/app-params';
 import { createAxiosClient } from '@base44/sdk/dist/utils/axios-client';
+import { isPublicPath } from '@/lib/publicPaths';
 
 const AuthContext = createContext();
+
+// Détermine si la route en cours est publique (sans dépendre de react-router,
+// pour rester utilisable depuis l'AuthProvider qui englobe le Router).
+const currentPathIsPublic = () => {
+  if (typeof window === 'undefined') return false;
+  return isPublicPath(window.location.pathname);
+};
 
 export const AuthProvider = ({ children }) => {
   const [user, setUser] = useState(null);
@@ -49,7 +57,17 @@ export const AuthProvider = ({ children }) => {
         setIsLoadingPublicSettings(false);
       } catch (appError) {
         console.error('App state check failed:', appError);
-        
+
+        // Si on est sur une route publique (ex: /maintenance/nouveau-ticket),
+        // on ignore les erreurs d'auth pour laisser la page se charger en mode anonyme.
+        if (currentPathIsPublic()) {
+          setIsAuthenticated(false);
+          setAuthChecked(true);
+          setIsLoadingPublicSettings(false);
+          setIsLoadingAuth(false);
+          return;
+        }
+
         // Handle app-level errors
         if (appError.status === 403 && appError.data?.extra_data?.reason) {
           const reason = appError.data.extra_data.reason;
@@ -103,7 +121,12 @@ export const AuthProvider = ({ children }) => {
       setIsLoadingAuth(false);
       setIsAuthenticated(false);
       setAuthChecked(true);
-      
+
+      // Sur une route publique, on accepte un token invalide / expiré sans bloquer.
+      if (currentPathIsPublic()) {
+        return;
+      }
+
       // If user auth fails, it might be an expired token
       if (error.status === 401 || error.status === 403) {
         setAuthError({

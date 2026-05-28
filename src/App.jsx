@@ -4,6 +4,7 @@ import { queryClientInstance } from '@/lib/query-client'
 import { BrowserRouter as Router, Route, Routes, useLocation, Navigate } from 'react-router-dom';
 import PageNotFound from './lib/PageNotFound';
 import { AuthProvider, useAuth } from '@/lib/AuthContext';
+import { PUBLIC_PATHS as SHARED_PUBLIC_PATHS } from '@/lib/publicPaths';
 import UserNotRegisteredError from '@/components/UserNotRegisteredError';
 import RoleGate from '@/components/RoleGate';
 import ClientAccess from '@/pages/ClientAccess';
@@ -21,15 +22,8 @@ import MaintenanceClientPortal from '@/pages/MaintenanceClientPortal';
 import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
 
 // Public routes — accessible without Base44 auth (clients use magic link e-mail).
-const PUBLIC_PATHS = new Set([
-  '/',
-  '/portail',
-  '/connexion',
-  '/maintenance/acces',
-  '/maintenance/client',
-  '/maintenance/nouveau-ticket',
-  '/maintenance/ticket',
-]);
+// Source partagée avec AuthContext via lib/publicPaths.js
+const PUBLIC_PATHS = SHARED_PUBLIC_PATHS;
 
 // Rôles équipe ayant accès aux Projets Web (Boussole)
 const PROJECT_TEAM_ROLES = ['developpeur', 'manager', 'traffic_manager'];
