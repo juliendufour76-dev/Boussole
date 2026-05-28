@@ -22,6 +22,8 @@ Deno.serve(async (req) => {
       page_url,
       portal_url,
       agency_owner_slack_id,
+      assignee_name,
+      assignee_email,
     } = await req.json();
 
     const settingsList = await base44.asServiceRole.entities.MaintenanceSettings.list();
@@ -36,12 +38,14 @@ Deno.serve(async (req) => {
     const iconEmoji = settings?.slack_bot_icon_emoji || ':wrench:';
 
     const mention = agency_owner_slack_id ? ` <@${agency_owner_slack_id}>` : '';
+    const assigneeLabel = assignee_name || assignee_email || '';
     const lines = [
       `🚨 *Nouveau ticket #${ticket_number || ''}* — ${title}${mention}`,
       `*Site :* ${site_name || ''}${site_url ? ` (<${site_url}|ouvrir>)` : ''}`,
       `*Type :* ${TYPE_LABELS[type] || type}  •  *Priorité :* ${PRIORITY_EMOJI[priority] || ''} ${PRIORITY_LABELS[priority] || priority}`,
-      `*Émetteur :* ${requester_name || requester_email}`,
     ];
+    if (assigneeLabel) lines.push(`*Technicien assigné :* ${assigneeLabel}`);
+    lines.push(`*Émetteur :* ${requester_name || requester_email}`);
     if (page_url) lines.push(`*Page :* ${page_url}`);
     if (portal_url) lines.push(`🔗 <${portal_url}|Voir le ticket>`);
 

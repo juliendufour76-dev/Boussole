@@ -72,6 +72,8 @@ Deno.serve(async (req) => {
       requester_name,
       requester_email,
       attachments = [],
+      assignee_email: requestedAssigneeEmail,
+      assignee_name: requestedAssigneeName,
     } = body || {};
 
     if (!title || !requester_email) {
@@ -127,11 +129,14 @@ Deno.serve(async (req) => {
       // Non-blocking
     }
 
-    // Auto-assign: agency owner of the site if defined, otherwise default to Vincent Hébert.
+    // Assignation : 1) choix explicite du technicien (admin/développeur via formulaire),
+    //               2) sinon owner du site, 3) sinon Vincent Hébert par défaut.
     const defaultAssigneeEmail = 'vincent.hebert@pumpup.fr';
     const defaultAssigneeName = 'Vincent Hébert';
-    const assigneeEmail = site.agency_owner_email || defaultAssigneeEmail;
+    const assigneeEmail =
+      requestedAssigneeEmail || site.agency_owner_email || defaultAssigneeEmail;
     const assigneeName =
+      requestedAssigneeName ||
       site.agency_owner_name ||
       (site.agency_owner_email ? site.agency_owner_email.split('@')[0] : defaultAssigneeName);
 
@@ -176,6 +181,7 @@ Deno.serve(async (req) => {
           `*Site :* ${escape(site.name)} (${escape(site.url || '')})\n` +
           `*Priorité :* ${PRIORITY_EMOJI[priority] || ''} ${PRIORITY_LABELS[priority] || priority}\n` +
           `*Type :* ${TYPE_LABELS[type] || type}\n` +
+          `*Technicien assigné :* ${escape(assigneeName)}\n` +
           `*Émetteur :* ${escape(requester_name || requester_email)}\n` +
           `🔗 ${portalUrl}`;
         await fetch(webhook, {
@@ -203,6 +209,8 @@ Deno.serve(async (req) => {
         page_url,
         portal_url: portalUrl,
         agency_owner_slack_id: site.agency_owner_slack_id,
+        assignee_name: assigneeName,
+        assignee_email: assigneeEmail,
       });
     } catch (e) {
       console.error('Slack bot notify failed:', e?.message);
