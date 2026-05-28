@@ -44,13 +44,16 @@ export default function TicketSubmitForm({
   useEffect(() => {
     if (!isTechnician) return;
     (async () => {
-      const res = await base44.functions.invoke('listAssignableUsers', {});
-      const users = res?.data?.users || [];
-      setTechnicians(users);
-      // Si Vincent Hébert n'est pas dans la liste mais qu'on a d'autres techniciens, garder le défaut.
-      const match = users.find((u) => u.email === DEFAULT_ASSIGNEE_EMAIL);
-      if (match) {
-        setForm((f) => ({ ...f, assignee_email: match.email, assignee_name: match.full_name }));
+      try {
+        const res = await base44.functions.invoke('listAssignableUsers', {});
+        const users = res?.data?.users || [];
+        setTechnicians(users);
+        const match = users.find((u) => u.email === DEFAULT_ASSIGNEE_EMAIL);
+        if (match) {
+          setForm((f) => ({ ...f, assignee_email: match.email, assignee_name: match.full_name }));
+        }
+      } catch (err) {
+        console.error('listAssignableUsers failed:', err);
       }
     })();
   }, [isTechnician]);
@@ -59,14 +62,20 @@ export default function TicketSubmitForm({
     const list = Array.from(e.target.files || []);
     if (!list.length) return;
     setUploading(true);
-    const uploaded = [];
-    for (const file of list) {
-      const res = await base44.integrations.Core.UploadFile({ file });
-      if (res?.file_url) uploaded.push({ name: file.name, url: res.file_url });
+    try {
+      const uploaded = [];
+      for (const file of list) {
+        const res = await base44.integrations.Core.UploadFile({ file });
+        if (res?.file_url) uploaded.push({ name: file.name, url: res.file_url });
+      }
+      setFiles((prev) => [...prev, ...uploaded]);
+    } catch (err) {
+      console.error('UploadFile failed:', err);
+      setError("L'envoi d'une pièce jointe a échoué. Veuillez réessayer.");
+    } finally {
+      setUploading(false);
+      e.target.value = '';
     }
-    setFiles((prev) => [...prev, ...uploaded]);
-    setUploading(false);
-    e.target.value = '';
   };
 
   const submit = async (e) => {
@@ -81,17 +90,38 @@ export default function TicketSubmitForm({
       return;
     }
     setSubmitting(true);
-    const res = await base44.functions.invoke('createMaintenanceTicket', {
-      ...form,
-      site_id: siteId || undefined,
-      attachments: files,
-    });
-    setSubmitting(false);
-    const data = res?.data || {};
-    if (data.success) {
-      onSubmitted?.(data);
-    } else {
-      setError(data.error || 'Une erreur est survenue.');
+    try {
+      const res = await base44.functions.invoke('createMaintenanceTicket', {
+        ...form,
+        site_id: siteId || undefined,
+        attachments: files,
+      });
+      const data = res?.data || {};
+      if (data.success) {
+        onSubmitted?.(data);
+      } else {
+        setError(data.error || 'Une erreur est survenue.');
+      }
+    } catch (err) {
+      // Capture les erreurs réseau / 401 / 5xx pour que le bouton se débloque
+      // et que l'utilisateur public voit un message clair.
+      const status = err?.response?.status || err?.status;
+      const apiError = err?.response?.data?.error;
+      if (apiError) {
+        setError(apiError);
+      } else if (status === 401 || status === 403) {
+        setError(
+          "Le service de tickets est temporairement indisponible. Merci de réessayer dans un instant ou de contacter support@pumpup.fr."
+        );
+      } else {
+        setError(
+          err?.message ||
+            "L'envoi de votre demande a échoué. Merci de réessayer ou de contacter support@pumpup.fr."
+        );
+      }
+      console.error('createMaintenanceTicket failed:', err);
+    } finally {
+      setSubmitting(false);
     }
   };
 
