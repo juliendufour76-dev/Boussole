@@ -1,7 +1,7 @@
 import React, { useState, useMemo } from 'react';
 import { Button } from '@/components/ui/button';
 import { Checkbox } from '@/components/ui/checkbox';
-import { Loader2, ArrowLeft, CheckCircle2, ListChecks, Calendar, BookOpen, HelpCircle, Users, LayoutGrid, FileText, Pencil } from 'lucide-react';
+import { Loader2, ArrowLeft, CheckCircle2, ListChecks, Calendar, BookOpen, HelpCircle, Users, LayoutGrid, FileText, Pencil, Inbox } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useToast } from '@/components/ui/use-toast';
 import { getOrderedTiles, reindex } from '@/lib/bentoTiles';
@@ -140,6 +140,15 @@ export default function QuickSetupReview({ plan, project, onBack, onApplied }) {
 
   if (!plan) return null;
 
+  const planHasContent =
+    (plan.project_updates && Object.keys(plan.project_updates).length > 0) ||
+    (plan.tasks?.length > 0) ||
+    (plan.members?.length > 0) ||
+    (plan.key_dates?.length > 0) ||
+    (plan.resources?.length > 0) ||
+    (plan.faqs?.length > 0) ||
+    (plan.custom_tiles?.length > 0);
+
   const hasAnything =
     selected.project_updates ||
     counts.tasks > 0 ||
@@ -148,6 +157,28 @@ export default function QuickSetupReview({ plan, project, onBack, onApplied }) {
     counts.resources > 0 ||
     counts.faqs > 0 ||
     counts.custom_tiles > 0;
+
+  if (!planHasContent) {
+    return (
+      <div className="space-y-5">
+        <div className="rounded-md bg-muted/60 border border-border p-6 text-center">
+          <Inbox className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+          <div className="text-sm font-medium text-foreground mb-1">
+            Aucune suggestion n'a pu être extraite
+          </div>
+          <p className="text-xs text-muted-foreground max-w-md mx-auto">
+            {plan.summary ||
+              "L'IA n'a pas trouvé d'éléments exploitables (tâches, dates, ressources…) dans le contenu fourni. Essayez avec un texte plus détaillé ou un autre document."}
+          </p>
+        </div>
+        <div className="flex items-center justify-between gap-2 pt-2 border-t border-border">
+          <Button variant="ghost" onClick={onBack} className="gap-2">
+            <ArrowLeft className="w-4 h-4" /> Modifier
+          </Button>
+        </div>
+      </div>
+    );
+  }
 
   return (
     <div className="space-y-5">
