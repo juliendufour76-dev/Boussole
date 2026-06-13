@@ -169,7 +169,13 @@ Règles :
       model: 'claude_sonnet_4_6',
     });
 
-    return Response.json({ success: true, plan: result });
+    // Certains modèles encapsulent la réponse dans { response: {...} }.
+    // On déballe pour exposer un plan plat au frontend.
+    const plan = result?.response && typeof result.response === 'object'
+      ? result.response
+      : result;
+
+    return Response.json({ success: true, plan });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }
