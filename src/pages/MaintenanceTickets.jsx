@@ -8,6 +8,7 @@ import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
+import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import TicketKanban from '@/components/maintenance/TicketKanban.jsx';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
@@ -15,6 +16,7 @@ import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
 
 export default function MaintenanceTickets() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
+  const { toast } = useToast();
   const navigate = useNavigate();
   const [tickets, setTickets] = useState([]);
   const [sites, setSites] = useState([]);
@@ -68,17 +70,31 @@ export default function MaintenanceTickets() {
   }, [tickets, search, siteFilter]);
 
   const handleMoveTicket = async (ticketId, newStatus) => {
+    const previous = tickets.find((t) => t.id === ticketId);
     // Optimistic update
     setTickets((prev) =>
       prev.map((t) => (t.id === ticketId ? { ...t, status: newStatus } : t))
     );
-    await base44.functions.invoke('updateTicketStatus', {
+    const res = await base44.functions.invoke('updateTicketStatus', {
       ticket_id: ticketId,
       patch: { status: newStatus },
       actor_name: user?.full_name || user?.email,
       actor_email: user?.email,
       actor_type: 'agency',
     });
+    if (res?.data?.error) {
+      // Rollback + toast
+      if (previous) {
+        setTickets((prev) =>
+          prev.map((t) => (t.id === ticketId ? previous : t))
+        );
+      }
+      toast({
+        title: 'Action impossible',
+        description: res.data.error,
+        variant: 'destructive',
+      });
+    }
   };
 
   const activeSite = activeTicket
@@ -167,6 +183,7 @@ export default function MaintenanceTickets() {
         isAgency={true}
         onClose={() => setActiveTicket(null)}
         onUpdated={(t) => setTickets((prev) => prev.map((x) => (x.id === t.id ? t : x)))}
+        onDeleted={(id) => setTickets((prev) => prev.filter((t) => t.id !== id))}
       />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>

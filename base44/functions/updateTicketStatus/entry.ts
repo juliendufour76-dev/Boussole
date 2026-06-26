@@ -137,6 +137,29 @@ Deno.serve(async (req) => {
     if (!ticket) return Response.json({ error: 'Ticket introuvable' }, { status: 404 });
 
     const updates = { ...patch };
+
+    // Garde-fou : impossible de passer en "attente validation" ou "validé"
+    // sans avoir renseigné la durée d'intervention.
+    if (
+      (patch.status === 'waiting_validation' || patch.status === 'validated') &&
+      patch.status !== ticket.status
+    ) {
+      const nextDuration =
+        patch.intervention_duration_minutes !== undefined
+          ? patch.intervention_duration_minutes
+          : ticket.intervention_duration_minutes;
+      if (!nextDuration || Number(nextDuration) <= 0) {
+        return Response.json(
+          {
+            error:
+              "Veuillez renseigner la durée d'intervention (en minutes) avant de clôturer ce ticket.",
+            code: 'duration_required',
+          },
+          { status: 400 }
+        );
+      }
+    }
+
     const justValidated =
       patch.status === 'validated' && ticket.status !== 'validated';
     if (justValidated && !ticket.validated_at) {

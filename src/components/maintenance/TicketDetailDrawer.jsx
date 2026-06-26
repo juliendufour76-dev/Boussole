@@ -1,10 +1,22 @@
 import React, { useEffect, useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { X, ExternalLink, Globe2, User, Calendar, Wrench } from 'lucide-react';
+import { X, ExternalLink, Globe2, User, Calendar, Wrench, Pencil, Trash2, Timer } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { TICKET_STATUSES, TICKET_PRIORITIES, statusMeta } from '@/lib/maintenance';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Input } from '@/components/ui/input';
+import { Button } from '@/components/ui/button';
+import { useToast } from '@/components/ui/use-toast';
+import {
+  AlertDialog,
+  AlertDialogAction,
+  AlertDialogCancel,
+  AlertDialogContent,
+  AlertDialogDescription,
+  AlertDialogFooter,
+  AlertDialogHeader,
+  AlertDialogTitle,
+} from '@/components/ui/alert-dialog';
 
 const UNASSIGNED_VALUE = '__unassigned__';
 import StatusBadge from './StatusBadge';
@@ -12,14 +24,27 @@ import PriorityBadge from './PriorityBadge';
 import TypeBadge from './TypeBadge';
 import TicketMessageList from './TicketMessageList';
 import TicketComposer from './TicketComposer';
+import TicketEditDialog from './TicketEditDialog';
 
-export default function TicketDetailDrawer({ ticket, site, identity, isAgency, onClose, onUpdated }) {
+export default function TicketDetailDrawer({ ticket, site, identity, isAgency, onClose, onUpdated, onDeleted }) {
+  const { toast } = useToast();
   const [messages, setMessages] = useState([]);
   const [sending, setSending] = useState(false);
   const [localTicket, setLocalTicket] = useState(ticket);
   const [assignableUsers, setAssignableUsers] = useState([]);
+  const [editOpen, setEditOpen] = useState(false);
+  const [confirmDelete, setConfirmDelete] = useState(false);
+  const [deleting, setDeleting] = useState(false);
+  const [durationInput, setDurationInput] = useState('');
 
-  useEffect(() => setLocalTicket(ticket), [ticket]);
+  useEffect(() => {
+    setLocalTicket(ticket);
+    setDurationInput(
+      ticket?.intervention_duration_minutes != null
+        ? String(ticket.intervention_duration_minutes)
+        : ''
+    );
+  }, [ticket]);
 
   // Fetch admins + développeurs pour le sélecteur d'assigné (agency uniquement, une fois ouvert).
   useEffect(() => {
@@ -74,6 +99,64 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
     if (res?.data?.ticket) {
       setLocalTicket(res.data.ticket);
       onUpdated?.(res.data.ticket);
+      return { ok: true };
+    }
+    if (res?.data?.error) {
+      toast({
+        title: 'Action impossible',
+        description: res.data.error,
+        variant: 'destructive',
+      });
+      return { ok: false, error: res.data.error };
+    }
+    return { ok: false };
+  };
+
+  const handleStatusChange = async (newStatus) => {
+    const requiresDuration =
+      (newStatus === 'waiting_validation' || newStatus === 'validated') &&
+      newStatus !== localTicket.status;
+    if (requiresDuration) {
+      const current =
+        localTicket.intervention_duration_minutes ??
+        (durationInput ? Number(durationInput) : 0);
+      if (!current || current <= 0) {
+        toast({
+          title: "Durée d'intervention requise",
+          description:
+            "Renseignez la durée d'intervention (en minutes) avant de clôturer le ticket.",
+          variant: 'destructive',
+        });
+        return;
+      }
+      // S'assure que la durée saisie localement est bien persistée avec le changement de statut.
+      if (
+        durationInput &&
+        Number(durationInput) !== localTicket.intervention_duration_minutes
+      ) {
+        await updateField({ intervention_duration_minutes: Number(durationInput) });
+      }
+    }
+    await updateField({ status: newStatus });
+  };
+
+  const handleDurationBlur = async () => {
+    const value = durationInput === '' ? null : Number(durationInput);
+    if (value !== null && (Number.isNaN(value) || value < 0)) return;
+    if (value === (localTicket.intervention_duration_minutes ?? null)) return;
+    await updateField({ intervention_duration_minutes: value });
+  };
+
+  const handleDelete = async () => {
+    if (!ticket?.id) return;
+    setDeleting(true);
+    try {
+      await base44.entities.Ticket.delete(ticket.id);
+      onDeleted?.(ticket.id);
+      setConfirmDelete(false);
+      onClose?.();
+    } finally {
+      setDeleting(false);
     }
   };
 
@@ -110,12 +193,32 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
                   {localTicket.title}
                 </h2>
               </div>
-              <button
-                onClick={onClose}
-                className="w-8 h-8 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground"
-              >
-                <X className="w-4 h-4" />
-              </button>
+              <div className="flex items-center gap-1 shrink-0">
+                {isAgency && (
+                  <>
+                    <button
+                      onClick={() => setEditOpen(true)}
+                      title="Modifier le ticket"
+                      className="w-8 h-8 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground"
+                    >
+                      <Pencil className="w-4 h-4" />
+                    </button>
+                    <button
+                      onClick={() => setConfirmDelete(true)}
+                      title="Supprimer le ticket"
+                      className="w-8 h-8 rounded-full hover:bg-destructive/10 hover:text-destructive flex items-center justify-center text-muted-foreground"
+                    >
+                      <Trash2 className="w-4 h-4" />
+                    </button>
+                  </>
+                )}
+                <button
+                  onClick={onClose}
+                  className="w-8 h-8 rounded-full hover:bg-muted flex items-center justify-center text-muted-foreground"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
             </div>
 
             {/* Content */}
@@ -204,7 +307,7 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
                       <label className="text-[11px] text-muted-foreground">Statut</label>
                       <Select
                         value={localTicket.status}
-                        onValueChange={(v) => updateField({ status: v })}
+                        onValueChange={handleStatusChange}
                       >
                         <SelectTrigger className="h-9 text-sm">
                           <SelectValue />
@@ -286,6 +389,22 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
                         className="h-9 text-sm"
                       />
                     </div>
+                    <div className="col-span-2">
+                      <label className="text-[11px] text-muted-foreground flex items-center gap-1.5">
+                        <Timer className="w-3 h-3" />
+                        Durée d'intervention (minutes) — requise pour clôturer
+                      </label>
+                      <Input
+                        type="number"
+                        min="0"
+                        step="1"
+                        value={durationInput}
+                        onChange={(e) => setDurationInput(e.target.value)}
+                        onBlur={handleDurationBlur}
+                        placeholder="Ex. 45"
+                        className="h-9 text-sm mt-1"
+                      />
+                    </div>
                   </div>
                 </div>
               )}
@@ -342,6 +461,38 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
               <TicketComposer onSubmit={handleSendMessage} sending={sending} />
             </div>
           </motion.aside>
+
+          <TicketEditDialog
+            open={editOpen}
+            onOpenChange={setEditOpen}
+            ticket={localTicket}
+            onUpdated={(t) => {
+              setLocalTicket(t);
+              onUpdated?.(t);
+            }}
+          />
+
+          <AlertDialog open={confirmDelete} onOpenChange={setConfirmDelete}>
+            <AlertDialogContent>
+              <AlertDialogHeader>
+                <AlertDialogTitle>Supprimer ce ticket ?</AlertDialogTitle>
+                <AlertDialogDescription>
+                  Cette action est définitive. Le ticket #{localTicket.ticket_number || '—'}{' '}
+                  et tous ses messages seront supprimés.
+                </AlertDialogDescription>
+              </AlertDialogHeader>
+              <AlertDialogFooter>
+                <AlertDialogCancel disabled={deleting}>Annuler</AlertDialogCancel>
+                <AlertDialogAction
+                  onClick={handleDelete}
+                  disabled={deleting}
+                  className="bg-destructive text-destructive-foreground hover:bg-destructive/90"
+                >
+                  {deleting ? 'Suppression…' : 'Supprimer'}
+                </AlertDialogAction>
+              </AlertDialogFooter>
+            </AlertDialogContent>
+          </AlertDialog>
         </>
       )}
     </AnimatePresence>
