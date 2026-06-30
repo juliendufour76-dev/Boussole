@@ -25,6 +25,10 @@
           "Data"
         ]
       }
+    },
+    "extension_api_key": {
+      "type": "string",
+      "description": "Cl\u00e9 API personnelle de l'utilisateur pour authentifier l'extension Chrome Gmail \u2192 Ticket. G\u00e9n\u00e9r\u00e9e depuis Maintenance > Param\u00e8tres."
     }
   },
   "required": [

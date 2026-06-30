@@ -8,6 +8,7 @@ import { Input } from '@/components/ui/input';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import EmailPreviewDialog from '@/components/maintenance/EmailPreviewDialog';
+import ExtensionApiKeyCard from '@/components/maintenance/ExtensionApiKeyCard';
 
 export default function MaintenanceSettings() {
   const { isAuthenticated, isLoadingAuth } = useAuth();
@@ -168,6 +169,8 @@ export default function MaintenanceSettings() {
             <Eye className="w-4 h-4" /> Prévisualiser l'e-mail
           </Button>
         </div>
+
+        <ExtensionApiKeyCard />
 
         <div className="rounded-2xl border border-border/60 bg-card p-6">
           <div className="text-foreground font-medium mb-2">Formulaire public</div>
