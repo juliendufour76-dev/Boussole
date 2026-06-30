@@ -55,11 +55,15 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
     setForm((f) => ({ ...f, client_id: clientId, client_name: c?.name || f.client_name }));
   };
 
-  const createProject = async () => {
-    if (!form.name || !form.client_name) return null;
+  const createProject = async ({ allowEmptyDefaults = false } = {}) => {
+    const name = form.name || (allowEmptyDefaults ? 'Nouveau projet' : '');
+    const clientName = form.client_name || (allowEmptyDefaults ? 'À définir' : '');
+    if (!name || !clientName) return null;
     setSaving(true);
     const payload = {
       ...form,
+      name,
+      client_name: clientName,
       status: 'active',
       access_token: generateAccessToken(),
       color: '#f85126',
@@ -84,7 +88,9 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
   };
 
   const submitWithQuickSetup = async () => {
-    const created = await createProject();
+    // La configuration rapide peut démarrer même si le formulaire n'est pas rempli :
+    // l'IA déduira le nom et le client depuis le brief.
+    const created = await createProject({ allowEmptyDefaults: true });
     if (!created) return;
     setCreatedProject(created);
     setQuickSetupOpen(true);
@@ -111,7 +117,7 @@ export default function NewProjectDialog({ open, onOpenChange, onCreated }) {
             variant="outline"
             size="sm"
             onClick={submitWithQuickSetup}
-            disabled={saving || !form.name || !form.client_name}
+            disabled={saving}
             className="gap-1.5 text-xs"
             title="Créer le projet et le configurer automatiquement à partir d'un brief"
           >

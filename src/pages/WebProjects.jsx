@@ -117,6 +117,13 @@ export default function WebProjects() {
               <ArrowLeft className="w-3.5 h-3.5" /> Outils
             </Button>
             <Button
+              onClick={() => setNewProjectOpen(true)}
+              size="sm"
+              className="gap-2 rounded-full"
+            >
+              <Plus className="w-3.5 h-3.5" /> Nouveau projet
+            </Button>
+            <Button
               onClick={() => logout()}
               variant="ghost"
               size="sm"
@@ -170,10 +177,17 @@ export default function WebProjects() {
             <h3 className="text-xl font-semibold mb-2 text-foreground">
               Aucun projet pour le moment
             </h3>
-            <p className="text-sm max-w-md mx-auto text-muted-foreground">
-              Vous n'avez pas encore de projet associé à votre compte. Demandez à un administrateur
-              de vous ajouter en tant que membre.
+            <p className="text-sm max-w-md mx-auto text-muted-foreground mb-5">
+              Démarrez un nouveau projet en quelques secondes — saisissez les infos manuellement
+              ou laissez la configuration rapide générer le tout à partir d'un brief.
             </p>
+            <Button
+              onClick={() => setNewProjectOpen(true)}
+              size="sm"
+              className="gap-2 rounded-full"
+            >
+              <Plus className="w-3.5 h-3.5" /> Créer un projet
+            </Button>
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-2xl p-8 text-center text-muted-foreground">
