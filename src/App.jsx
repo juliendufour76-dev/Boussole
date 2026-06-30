@@ -25,7 +25,7 @@ import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
 // Source partagée avec AuthContext via lib/publicPaths.js
 const PUBLIC_PATHS = SHARED_PUBLIC_PATHS;
 
-// Rôles équipe ayant accès aux Projets Web (Boussole)
+// Rôles équipe ayant accès aux Projets Web (UpSite)
 const PROJECT_TEAM_ROLES = ['developpeur', 'manager', 'traffic_manager'];
 // Rôles équipe ayant accès au module Maintenance
 const MAINTENANCE_TEAM_ROLES = ['developpeur', 'manager'];

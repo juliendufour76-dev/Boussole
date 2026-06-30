@@ -100,7 +100,7 @@ export default function WebProjects() {
             </div>
             <div>
               <div className="text-lg font-semibold leading-tight text-foreground">
-                Boussole
+                UpSite
               </div>
               <div className="text-[11px] text-muted-foreground">
                 {user?.full_name || user?.email}

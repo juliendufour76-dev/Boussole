@@ -67,20 +67,20 @@ Deno.serve(async (req) => {
         const html = `
           <div style="font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif; max-width: 560px; margin: 0 auto; color: #0a2126;">
             <div style="background: #efe8e0; padding: 24px; border-radius: 16px;">
-              <div style="font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #f85126; margin-bottom: 8px;">Boussole · Maintenance</div>
+              <div style="font-size: 11px; letter-spacing: 0.15em; text-transform: uppercase; color: #f85126; margin-bottom: 8px;">UpSite · Maintenance</div>
               <h1 style="font-size: 20px; margin: 0 0 12px;">${escape(ticket.title)}</h1>
               <p style="font-size: 14px; opacity: 0.7; margin: 0 0 16px;">${intro}</p>
               <div style="background: #fff; padding: 16px; border-radius: 12px; font-size: 14px; line-height: 1.5; white-space: pre-wrap;">${escape(content)}</div>
-              <p style="font-size: 13px; margin: 20px 0 0;">— ${escape(author_name || 'Boussole')}</p>
-              <a href="${url}" style="display: inline-block; margin-top: 20px; background: #f85126; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500;">Répondre dans Boussole</a>
+              <p style="font-size: 13px; margin: 20px 0 0;">— ${escape(author_name || 'UpSite')}</p>
+              <a href="${url}" style="display: inline-block; margin-top: 20px; background: #f85126; color: #fff; padding: 10px 20px; border-radius: 8px; text-decoration: none; font-size: 14px; font-weight: 500;">Répondre dans UpSite</a>
             </div>
-            <p style="text-align: center; font-size: 11px; opacity: 0.5; margin-top: 16px;">Boussole — Outil de maintenance</p>
+            <p style="text-align: center; font-size: 11px; opacity: 0.5; margin-top: 16px;">UpSite — Outil de maintenance</p>
           </div>`;
         await base44.asServiceRole.integrations.Core.SendEmail({
           to: recipient,
           subject,
           body: html,
-          from_name: 'Boussole · Maintenance',
+          from_name: 'UpSite · Maintenance',
         });
       }
     } catch (e) {

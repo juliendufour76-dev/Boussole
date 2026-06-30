@@ -87,7 +87,7 @@ export default function MaintenanceClientPortal() {
               <Compass className="w-4 h-4" style={{ color: '#f85126' }} />
             </div>
             <div>
-              <div className="text-sm font-semibold leading-tight" style={{ color: '#0a2126' }}>Boussole</div>
+              <div className="text-sm font-semibold leading-tight" style={{ color: '#0a2126' }}>UpSite</div>
               <div className="text-[11px] flex items-center gap-1" style={{ color: '#0a2126', opacity: 0.6 }}>
                 <Wrench className="w-3 h-3" /> Maintenance
               </div>

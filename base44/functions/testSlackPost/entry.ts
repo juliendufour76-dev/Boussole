@@ -11,7 +11,7 @@ Deno.serve(async (req) => {
     const { channel, withCustomIdentity } = await req.json();
     const { accessToken } = await base44.asServiceRole.connectors.getConnection('slackbot');
 
-    const body = { channel, text: '🧪 Test depuis Boussole — connexion OK' };
+    const body = { channel, text: '🧪 Test depuis UpSite — connexion OK' };
     if (withCustomIdentity) {
       body.username = 'Pump_bot';
       body.icon_emoji = ':wrench:';

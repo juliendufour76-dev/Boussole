@@ -4,7 +4,7 @@
   "properties": {
     "role": {
       "type": "string",
-      "description": "R\u00f4le de l'utilisateur. admin = full. manager = full sur les projets (CRUD projets, gestion t\u00e2ches). developpeur = acc\u00e8s Boussole + Maintenance. traffic_manager = peut voir tous les projets, cr\u00e9er/\u00e9diter/supprimer SES PROPRES t\u00e2ches, commenter les autres. client = acc\u00e8s portail en lecture, modifications uniquement sur les projets dont l'e-mail est list\u00e9 comme membre avec droit d'\u00e9dition.",
+      "description": "R\u00f4le de l'utilisateur. admin = full. manager = full sur les projets (CRUD projets, gestion t\u00e2ches). developpeur = acc\u00e8s UpSite + Maintenance. traffic_manager = peut voir tous les projets, cr\u00e9er/\u00e9diter/supprimer SES PROPRES t\u00e2ches, commenter les autres. client = acc\u00e8s portail en lecture, modifications uniquement sur les projets dont l'e-mail est list\u00e9 comme membre avec droit d'\u00e9dition.",
       "enum": [
         "admin",
         "user",

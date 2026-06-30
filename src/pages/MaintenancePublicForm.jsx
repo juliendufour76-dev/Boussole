@@ -128,7 +128,7 @@ export default function MaintenancePublicForm() {
                 className="text-sm mt-1 flex items-center gap-1.5"
                 style={{ color: '#0a2126', opacity: 0.65 }}
               >
-                <Wrench className="w-3.5 h-3.5" /> Boussole · Service maintenance
+                <Wrench className="w-3.5 h-3.5" /> UpSite · Service maintenance
               </p>
             </>
           )}

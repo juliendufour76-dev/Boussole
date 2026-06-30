@@ -61,7 +61,7 @@ export default function MaintenanceClientAccess() {
             <Compass className="w-7 h-7" style={{ color: '#f85126' }} />
           </div>
           <h1 className="text-4xl font-semibold tracking-tight" style={{ color: '#0a2126' }}>
-            Boussole
+            UpSite
           </h1>
           <p className="text-sm mt-1 flex items-center gap-1.5" style={{ color: '#0a2126', opacity: 0.6 }}>
             <Wrench className="w-3.5 h-3.5" /> Espace maintenance
@@ -129,7 +129,7 @@ export default function MaintenanceClientAccess() {
         </form>
 
         <p className="text-center text-[11px] mt-6" style={{ color: '#0a2126', opacity: 0.45 }}>
-          Boussole — Service maintenance
+          UpSite — Service maintenance
         </p>
       </motion.div>
     </div>

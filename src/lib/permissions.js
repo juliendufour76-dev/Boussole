@@ -85,7 +85,7 @@ export function canToggleTask(task, identity, isAdmin, project) {
 // --- Rôles applicatifs (équipe) ---
 // admin & manager = full power sur les projets web
 // traffic_manager = peut voir tous les projets, créer/éditer/supprimer SES propres tâches
-// developpeur = accès Boussole + Maintenance
+// developpeur = accès UpSite + Maintenance
 // client = portail client
 
 export const TEAM_ROLES = ['admin', 'manager', 'developpeur', 'traffic_manager'];
