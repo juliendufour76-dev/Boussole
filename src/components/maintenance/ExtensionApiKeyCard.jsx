@@ -56,12 +56,12 @@ export default function ExtensionApiKeyCard() {
   return (
     <div className="rounded-2xl border border-border/60 bg-card p-6 space-y-4 mb-6">
       <div className="flex items-center gap-2 text-foreground font-medium">
-        <Chrome className="w-4 h-4" /> Extension Chrome — Gmail → Ticket
+        <Chrome className="w-4 h-4" /> Upticket — Extension Chrome Gmail
       </div>
       <p className="text-xs text-muted-foreground">
-        Installez l'extension Chrome puis collez votre clé API personnelle dans ses réglages. Elle
-        permet de transformer un e-mail Gmail en ticket de maintenance en deux clics. Les tickets
-        créés vous seront automatiquement assignés.
+        Installez l'extension <strong>Upticket</strong> puis collez votre clé API personnelle dans
+        ses réglages. Elle permet de transformer un e-mail Gmail en ticket de maintenance en deux
+        clics. Les tickets créés vous seront automatiquement assignés.
       </p>
 
       {hasKey ? (
