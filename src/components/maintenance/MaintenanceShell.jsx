@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Wrench, LayoutGrid, Globe2, Settings, ArrowLeft, LogOut } from 'lucide-react';
+import { Wrench, LayoutGrid, Globe2, Settings, ArrowLeft, LogOut, Chrome } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 
 const NAV = [
@@ -8,6 +8,11 @@ const NAV = [
   { to: '/maintenance/sites', label: 'Sites', icon: Globe2 },
   { to: '/maintenance/settings', label: 'Réglages', icon: Settings },
 ];
+
+// URL de téléchargement de l'extension Chrome Upticket (zip à héberger sur Base44 media).
+// Remplacez par l'URL réelle une fois le zip uploadé.
+const EXTENSION_DOWNLOAD_URL =
+  'https://media.base44.com/files/public/upticket-extension.zip';
 
 export default function MaintenanceShell({ children }) {
   const location = useLocation();
@@ -51,6 +56,18 @@ export default function MaintenanceShell({ children }) {
               </Link>
             );
           })}
+
+          <a
+            href={EXTENSION_DOWNLOAD_URL}
+            download
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
+          >
+            <Chrome className="w-4 h-4" />
+            <span className="flex-1">Extension Chrome</span>
+            <span className="text-[10px] uppercase tracking-wider opacity-70">Télécharger</span>
+          </a>
         </nav>
 
         <div className="p-3 border-t border-border space-y-1">
