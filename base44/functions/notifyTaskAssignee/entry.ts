@@ -55,9 +55,8 @@ function buildPortalUrl(project, taskId, req) {
   } catch {
     origin = '';
   }
-  const params = new URLSearchParams({ token });
-  if (taskId) params.set('task', taskId);
-  return `${origin}/portail?${params.toString()}`;
+  const taskQuery = taskId ? `?task=${encodeURIComponent(taskId)}` : '';
+  return `${origin}/portail/${encodeURIComponent(token)}${taskQuery}`;
 }
 
 Deno.serve(async (req) => {

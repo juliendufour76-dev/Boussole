@@ -14,9 +14,21 @@ export function normalizeDomain(input = '') {
 }
 
 export function getProjectTokenFromUrl() {
+  // 1) Chemin /portail/:token (nouvelle forme — chaque projet a sa propre URL)
+  const path = window.location.pathname || '';
+  const match = path.match(/^\/portail\/([^/]+)\/?$/);
+  if (match && match[1]) return normalizeDomain(decodeURIComponent(match[1]));
+
+  // 2) Rétrocompat — ?token= ou ?domain=
   const params = new URLSearchParams(window.location.search);
   const raw = params.get('token') || params.get('domain');
   return raw ? normalizeDomain(raw) : null;
+}
+
+// URL canonique d'un projet (utilisée pour les liens et les e-mails)
+export function getProjectPortalPath(token) {
+  if (!token) return '/portail';
+  return `/portail/${encodeURIComponent(normalizeDomain(token))}`;
 }
 
 export async function loadProjectByToken(token) {

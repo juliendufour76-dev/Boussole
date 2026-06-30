@@ -103,6 +103,7 @@ const AuthenticatedApp = () => {
       {/* /connexion redirige vers / (point d'entrée unique). Conservé pour les anciens liens d'invitation. */}
       <Route path="/connexion" element={<Navigate to="/" replace />} />
       <Route path="/portail" element={<ClientPortal />} />
+      <Route path="/portail/:token" element={<ClientPortal />} />
       <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
       <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
       <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />

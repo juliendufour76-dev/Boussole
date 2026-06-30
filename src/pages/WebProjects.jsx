@@ -66,7 +66,7 @@ export default function WebProjects() {
 
   const openProject = (project) => {
     if (project.access_token) {
-      navigate(`/portail?token=${encodeURIComponent(project.access_token)}`);
+      navigate(`/portail/${encodeURIComponent(project.access_token)}`);
     }
   };
 

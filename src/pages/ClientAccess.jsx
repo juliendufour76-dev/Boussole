@@ -5,7 +5,7 @@ import { Input } from '@/components/ui/input';
 import { Button } from '@/components/ui/button';
 import { ArrowRight, Mail, AlertCircle, ChevronDown } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
-import { setClientIdentity } from '@/lib/clientPortal';
+import { setClientIdentity, getProjectPortalPath } from '@/lib/clientPortal';
 import { useAuth } from '@/lib/AuthContext';
 import UpSiteLogo from '@/components/UpSiteLogo';
 
@@ -68,7 +68,7 @@ export default function ClientAccess() {
 
     const projects = data.projects || [];
     if (projects.length >= 1 && projects[0].access_token) {
-      navigate(`/portail?token=${encodeURIComponent(projects[0].access_token)}`);
+      navigate(getProjectPortalPath(projects[0].access_token));
     } else {
       setError({ type: 'not_found' });
     }

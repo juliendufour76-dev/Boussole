@@ -14,5 +14,8 @@ export const PUBLIC_PATHS = new Set([
 
 export const isPublicPath = (pathname) => {
   if (!pathname) return false;
-  return PUBLIC_PATHS.has(pathname);
+  if (PUBLIC_PATHS.has(pathname)) return true;
+  // Chaque projet client a sa propre URL : /portail/<token>
+  if (pathname.startsWith('/portail/')) return true;
+  return false;
 };

@@ -13,7 +13,7 @@ function CopyClientLinkButton({ project }) {
   const [copied, setCopied] = useState(false);
   const token = project?.access_token;
   if (!token) return null;
-  const url = `${window.location.origin}/portail?token=${encodeURIComponent(token)}`;
+  const url = `${window.location.origin}/portail/${encodeURIComponent(token)}`;
   const handleCopy = async () => {
     try {
       await navigator.clipboard.writeText(url);
