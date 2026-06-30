@@ -56,18 +56,6 @@ export default function MaintenanceShell({ children }) {
               </Link>
             );
           })}
-
-          <a
-            href={EXTENSION_DOWNLOAD_URL}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className="mt-2 flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
-          >
-            <Chrome className="w-4 h-4" />
-            <span className="flex-1">Extension Chrome</span>
-            <span className="text-[10px] uppercase tracking-wider opacity-70">Télécharger</span>
-          </a>
         </nav>
 
         <div className="p-3 border-t border-border space-y-1">
@@ -88,6 +76,17 @@ export default function MaintenanceShell({ children }) {
           >
             <LogOut className="w-3.5 h-3.5" /> Se déconnecter
           </button>
+          <a
+            href={EXTENSION_DOWNLOAD_URL}
+            download
+            target="_blank"
+            rel="noopener noreferrer"
+            className="mt-2 flex items-center gap-2 px-3 py-2 rounded-lg text-xs border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
+          >
+            <Chrome className="w-3.5 h-3.5" />
+            <span className="flex-1">Extension Chrome</span>
+            <span className="text-[10px] uppercase tracking-wider opacity-70">.zip</span>
+          </a>
         </div>
       </aside>
 
