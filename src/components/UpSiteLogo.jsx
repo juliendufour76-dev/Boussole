@@ -6,7 +6,7 @@ import React from 'react';
  * Variante "full" : logo + nom "UpSite".
  */
 const PUMPUP_LOGO_URL =
-  'https://media.base44.com/images/public/69ec6a4051a8e525c73474ab/01b23e174_pumpup_logo_orange-1.png';
+  'https://media.base44.com/images/public/69ec6a4051a8e525c73474ab/16f32c680_generated_image.png';
 
 export default function UpSiteLogo({
   variant = 'full',
