@@ -3,11 +3,17 @@ import { format, differenceInCalendarDays, addDays, startOfDay, isWeekend, isSam
 import { fr } from 'date-fns/locale';
 import { CalendarOff, GripVertical } from 'lucide-react';
 
-const DAY_WIDTH = 28; // largeur d'un jour en px
 const ROW_HEIGHT = 40;
 const LEFT_COL_WIDTH = 240;
 const HEADER_HEIGHT = 56;
 const HANDLE_WIDTH = 8; // largeur des poignées de resize
+
+// Largeur d'un jour en px selon le niveau de zoom (CTA au-dessus du Gantt).
+const ZOOM_LEVELS = {
+  day: { label: 'Jour', dayWidth: 48, showDayNumbers: true },
+  week: { label: 'Semaine', dayWidth: 20, showDayNumbers: true },
+  month: { label: 'Mois', dayWidth: 6, showDayNumbers: false },
+};
 
 const STATUS_COLORS = {
   todo: 'hsl(var(--muted-foreground))',
@@ -44,6 +50,10 @@ export default function GanttView({ tasks, onOpen, onSave, onReorder, isAdmin })
   const [orderOverride, setOrderOverride] = useState(null);
   // Drag de ligne : { taskId, fromIndex, toIndex, startY, moved }
   const [rowDrag, setRowDrag] = useState(null);
+  // Niveau de zoom actif : 'day' | 'week' | 'month'. Défaut = semaine (équivalent à l'ancien 28px).
+  const [zoom, setZoom] = useState('week');
+  const DAY_WIDTH = ZOOM_LEVELS[zoom].dayWidth;
+  const showDayNumbers = ZOOM_LEVELS[zoom].showDayNumbers;
   const gridRef = useRef(null);
   // Utilisé pour distinguer clic simple (ouverture drawer) et drag (mise à jour dates).
   const dragMovedRef = useRef(false);
@@ -204,7 +214,7 @@ export default function GanttView({ tasks, onOpen, onSave, onReorder, isAdmin })
       document.addEventListener('mousemove', onMove);
       document.addEventListener('mouseup', onUp);
     },
-    [canEdit, onSave, rangeStart, totalDays]
+    [canEdit, onSave, rangeStart, totalDays, DAY_WIDTH]
   );
 
   const handleBarClick = (task) => {
@@ -320,7 +330,29 @@ export default function GanttView({ tasks, onOpen, onSave, onReorder, isAdmin })
   const gridWidth = totalDays * DAY_WIDTH;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-4">
+      {/* CTA de zoom */}
+      <div className="flex items-center justify-end">
+        <div className="inline-flex items-center gap-1 p-1 rounded-lg bg-muted/70 border border-border/60">
+          {Object.entries(ZOOM_LEVELS).map(([key, cfg]) => {
+            const active = zoom === key;
+            return (
+              <button
+                key={key}
+                onClick={() => setZoom(key)}
+                className={`px-3 py-1.5 rounded-md text-xs font-medium transition ${
+                  active
+                    ? 'bg-card text-foreground shadow-sm'
+                    : 'text-muted-foreground hover:text-foreground'
+                }`}
+              >
+                {cfg.label}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+
       <div className="rounded-2xl border border-border/60 bg-card overflow-hidden">
         <div className="overflow-x-auto scrollbar-thin">
           <div style={{ minWidth: LEFT_COL_WIDTH + gridWidth }}>
@@ -350,26 +382,30 @@ export default function GanttView({ tasks, onOpen, onSave, onReorder, isAdmin })
                     </div>
                   ))}
                 </div>
-                {/* Bandeau jours */}
-                <div className="flex" style={{ height: HEADER_HEIGHT / 2 }}>
-                  {Array.from({ length: totalDays }).map((_, i) => {
-                    const d = addDays(rangeStart, i);
-                    const weekend = isWeekend(d);
-                    const isToday = todayOffset === i;
-                    return (
-                      <div
-                        key={i}
-                        className={`shrink-0 flex flex-col items-center justify-center border-r border-border/30 text-[10px] ${
-                          weekend ? 'bg-muted/40' : ''
-                        } ${isToday ? 'text-primary font-semibold' : 'text-muted-foreground'}`}
-                        style={{ width: DAY_WIDTH }}
-                      >
-                        <span className="leading-none">{format(d, 'EEEEEE', { locale: fr })}</span>
-                        <span className="leading-tight mt-0.5">{format(d, 'd')}</span>
-                      </div>
-                    );
-                  })}
-                </div>
+                {/* Bandeau jours (masqué en zoom Mois pour éviter le surplus visuel) */}
+                {showDayNumbers && (
+                  <div className="flex" style={{ height: HEADER_HEIGHT / 2 }}>
+                    {Array.from({ length: totalDays }).map((_, i) => {
+                      const d = addDays(rangeStart, i);
+                      const weekend = isWeekend(d);
+                      const isToday = todayOffset === i;
+                      return (
+                        <div
+                          key={i}
+                          className={`shrink-0 flex flex-col items-center justify-center border-r border-border/30 text-[10px] ${
+                            weekend ? 'bg-muted/40' : ''
+                          } ${isToday ? 'text-primary font-semibold' : 'text-muted-foreground'}`}
+                          style={{ width: DAY_WIDTH }}
+                        >
+                          {DAY_WIDTH >= 24 && (
+                            <span className="leading-none">{format(d, 'EEEEEE', { locale: fr })}</span>
+                          )}
+                          <span className="leading-tight mt-0.5">{format(d, 'd')}</span>
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
               </div>
             </div>
 
