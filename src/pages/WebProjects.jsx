@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, LogOut, Plus, Search, ArrowLeft } from 'lucide-react';
+import { Compass, LogOut, Plus, Search, ArrowLeft, Archive } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -55,7 +55,10 @@ export default function WebProjects() {
     load();
   }, [isAuthenticated, user]);
 
-  const filtered = projects.filter((p) => {
+  // Les projets archivés sont exclus de cette vue — accessibles sur /webprojects/archives.
+  const activeProjects = projects.filter((p) => p.status !== 'archived');
+  const archivedCount = projects.length - activeProjects.length;
+  const filtered = activeProjects.filter((p) => {
     if (!search) return true;
     const q = search.toLowerCase();
     return (
@@ -150,8 +153,8 @@ export default function WebProjects() {
                 Vos projets
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {projects.length} projet{projects.length > 1 ? 's' : ''}{' '}
-                accessible{projects.length > 1 ? 's' : ''}.
+                {activeProjects.length} projet{activeProjects.length > 1 ? 's' : ''}{' '}
+                accessible{activeProjects.length > 1 ? 's' : ''}.
               </p>
             </div>
 
@@ -165,11 +168,25 @@ export default function WebProjects() {
                   className="pl-9 h-10 rounded-xl border-0 w-64 bg-card text-foreground"
                 />
               </div>
+              <Button
+                onClick={() => navigate('/webprojects/archives')}
+                variant="outline"
+                size="sm"
+                className="gap-2 rounded-xl h-10"
+              >
+                <Archive className="w-3.5 h-3.5" />
+                Projets archivés
+                {archivedCount > 0 && (
+                  <span className="ml-1 inline-flex items-center justify-center min-w-[20px] h-5 px-1.5 rounded-full text-[10px] font-medium bg-muted text-muted-foreground">
+                    {archivedCount}
+                  </span>
+                )}
+              </Button>
             </div>
           </div>
         </motion.div>
 
-        {projects.length === 0 ? (
+        {activeProjects.length === 0 ? (
           <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
             <div className="w-12 h-12 rounded-full mx-auto mb-4 flex items-center justify-center bg-background">
               <Plus className="w-5 h-5 text-muted-foreground" />

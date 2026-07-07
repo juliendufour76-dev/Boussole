@@ -13,6 +13,7 @@ import ClientAccess from '@/pages/ClientAccess';
 import ClientPortal from '@/pages/ClientPortal';
 import Tools from '@/pages/Tools';
 import WebProjects from '@/pages/WebProjects';
+import ArchivedWebProjects from '@/pages/ArchivedWebProjects';
 import MaintenanceTickets from '@/pages/MaintenanceTickets';
 import MaintenanceSites from '@/pages/MaintenanceSites';
 import MaintenanceSettings from '@/pages/MaintenanceSettings';
@@ -123,6 +124,14 @@ const AuthenticatedApp = () => {
         element={
           <TeamRoute allow={PROJECT_TEAM_ROLES}>
             <WebProjects />
+          </TeamRoute>
+        }
+      />
+      <Route
+        path="/webprojects/archives"
+        element={
+          <TeamRoute allow={PROJECT_TEAM_ROLES}>
+            <ArchivedWebProjects />
           </TeamRoute>
         }
       />
