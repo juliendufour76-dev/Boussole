@@ -20,6 +20,7 @@ import ThemeEditor from '@/components/portal/ThemeEditor';
 import ThemeApplier from '@/components/portal/ThemeApplier';
 import ProjectViewSwitcher from '@/components/portal/ProjectViewSwitcher';
 import KanbanBoard from '@/components/kanban/KanbanBoard';
+import GanttView from '@/components/portal/GanttView';
 import { ProgressContent } from '@/components/portal/SystemTileContent';
 import { getOrderedTiles } from '@/lib/bentoTiles';
 import { isProjectManager, isTrafficManager, canEditTaskAsTeam, canMoveTaskAsTeam, isTaskCreator } from '@/lib/permissions';
@@ -37,7 +38,7 @@ export default function ClientPortal() {
   const [assigneeFilter, setAssigneeFilter] = useState(null);
   const [masterUnlocked, setMasterUnlocked] = useState(() => isAdminUnlocked());
   const [showPermissions, setShowPermissions] = useState(false);
-  const [view, setView] = useState('list'); // 'list' | 'kanban'
+  const [view, setView] = useState('list'); // 'list' | 'kanban' | 'gantt'
   const [competencyTab, setCompetencyTab] = useState('ALL'); // 'ALL' | 'SEO' | 'SEA' | 'Data'
 
   const { user: authUser, isAuthenticated } = useAuth();
@@ -456,6 +457,8 @@ export default function ClientPortal() {
                 onTaskCreate={handleKanbanCreate}
                 onColumnsChange={handleColumnsChange}
               />
+            ) : view === 'gantt' ? (
+              <GanttView tasks={filteredTasks} onOpen={setActiveTask} />
             ) : (
               <TaskList
                 tasks={filteredTasks}

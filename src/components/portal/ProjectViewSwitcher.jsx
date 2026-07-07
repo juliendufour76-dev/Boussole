@@ -1,5 +1,5 @@
 import React from 'react';
-import { List, Kanban as KanbanIcon } from 'lucide-react';
+import { List, Kanban as KanbanIcon, GanttChart } from 'lucide-react';
 
 const COMPETENCIES = [
   { id: 'ALL', label: 'Toutes' },
@@ -11,6 +11,7 @@ const COMPETENCIES = [
 const VIEWS = [
   { id: 'list', label: 'Liste', icon: List },
   { id: 'kanban', label: 'Kanban', icon: KanbanIcon },
+  { id: 'gantt', label: 'Gantt', icon: GanttChart },
 ];
 
 export default function ProjectViewSwitcher({ view, onViewChange, competency, onCompetencyChange }) {
