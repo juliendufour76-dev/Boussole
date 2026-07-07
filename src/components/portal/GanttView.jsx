@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from 'react';
+import React, { useMemo, useRef, useState, useCallback } from 'react';
 import { format, differenceInCalendarDays, addDays, startOfDay, isWeekend, isSameMonth } from 'date-fns';
 import { fr } from 'date-fns/locale';
 import { CalendarOff } from 'lucide-react';
@@ -7,6 +7,7 @@ const DAY_WIDTH = 28; // largeur d'un jour en px
 const ROW_HEIGHT = 40;
 const LEFT_COL_WIDTH = 240;
 const HEADER_HEIGHT = 56;
+const HANDLE_WIDTH = 8; // largeur des poignées de resize
 
 const STATUS_COLORS = {
   todo: 'hsl(var(--muted-foreground))',
@@ -21,12 +22,28 @@ function parseDate(str) {
   return isNaN(d.getTime()) ? null : startOfDay(d);
 }
 
+function toISODate(d) {
+  // Format YYYY-MM-DD (compatible avec les champs "format: date" de l'entité Task).
+  const y = d.getFullYear();
+  const m = String(d.getMonth() + 1).padStart(2, '0');
+  const day = String(d.getDate()).padStart(2, '0');
+  return `${y}-${m}-${day}`;
+}
+
 /**
  * Vue Gantt : affiche les tâches ayant au moins une date (start_date ou due_date).
+ * Drag & resize des barres → met à jour start_date / due_date via onSave.
  * Les tâches sans date sont listées dans un bloc dédié en bas.
  */
-export default function GanttView({ tasks, onOpen }) {
+export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
   const [hoverTaskId, setHoverTaskId] = useState(null);
+  // Override local durant le drag : { taskId, startOffsetDays, durationDays, mode }
+  const [drag, setDrag] = useState(null);
+  const gridRef = useRef(null);
+  // Utilisé pour distinguer clic simple (ouverture drawer) et drag (mise à jour dates).
+  const dragMovedRef = useRef(false);
+
+  const canEdit = !!onSave && isAdmin !== false;
 
   const { rows, tasksWithoutDates, rangeStart, rangeEnd, totalDays } = useMemo(() => {
     const withDates = [];
@@ -78,6 +95,89 @@ export default function GanttView({ tasks, onOpen }) {
     };
   }, [tasks]);
 
+  /**
+   * Démarre un drag sur une barre.
+   * mode : 'move' | 'resize-left' | 'resize-right'
+   */
+  const startDrag = useCallback(
+    (e, row, mode) => {
+      if (!canEdit) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startX = e.clientX;
+      const offsetDays = differenceInCalendarDays(row.start, rangeStart);
+      const durationDays = differenceInCalendarDays(row.end, row.start) + 1;
+      dragMovedRef.current = false;
+
+      const initial = { taskId: row.task.id, startOffsetDays: offsetDays, durationDays, mode };
+      setDrag(initial);
+
+      const onMove = (ev) => {
+        const deltaDays = Math.round((ev.clientX - startX) / DAY_WIDTH);
+        if (deltaDays !== 0) dragMovedRef.current = true;
+
+        setDrag(() => {
+          if (mode === 'move') {
+            let next = offsetDays + deltaDays;
+            if (next < 0) next = 0;
+            if (next + durationDays > totalDays) next = totalDays - durationDays;
+            return { ...initial, startOffsetDays: next };
+          }
+          if (mode === 'resize-left') {
+            let newStart = offsetDays + deltaDays;
+            const end = offsetDays + durationDays; // fixe
+            if (newStart < 0) newStart = 0;
+            if (newStart > end - 1) newStart = end - 1;
+            return { ...initial, startOffsetDays: newStart, durationDays: end - newStart };
+          }
+          // resize-right
+          let newDuration = durationDays + deltaDays;
+          if (newDuration < 1) newDuration = 1;
+          if (offsetDays + newDuration > totalDays) newDuration = totalDays - offsetDays;
+          return { ...initial, durationDays: newDuration };
+        });
+      };
+
+      const onUp = () => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+
+        // Lecture de l'état final via setter pour éviter les closures obsolètes.
+        setDrag((current) => {
+          if (!current) return null;
+          if (!dragMovedRef.current) return null; // clic simple → pas de save
+
+          const newStartDate = addDays(rangeStart, current.startOffsetDays);
+          const newEndDate = addDays(newStartDate, current.durationDays - 1);
+          const patch = {
+            start_date: toISODate(newStartDate),
+            due_date: toISODate(newEndDate),
+          };
+          const reason =
+            mode === 'resize-left' || mode === 'resize-right'
+              ? 'due_date_changed'
+              : 'due_date_changed';
+          Promise.resolve(onSave(row.task, patch, { reason })).catch(() => {});
+          return null;
+        });
+      };
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    },
+    [canEdit, onSave, rangeStart, totalDays]
+  );
+
+  const handleBarClick = (task) => {
+    if (dragMovedRef.current) {
+      // Le mouseup vient d'être un drag → on ignore le click.
+      dragMovedRef.current = false;
+      return;
+    }
+    onOpen && onOpen(task);
+  };
+
   if (rows.length === 0) {
     return (
       <div className="rounded-2xl border border-border/60 bg-card p-10 text-center">
@@ -124,7 +224,6 @@ export default function GanttView({ tasks, onOpen }) {
       : null;
 
   const gridWidth = totalDays * DAY_WIDTH;
-  const totalHeight = HEADER_HEIGHT + rows.length * ROW_HEIGHT;
 
   return (
     <div className="space-y-6">
@@ -204,7 +303,11 @@ export default function GanttView({ tasks, onOpen }) {
               </div>
 
               {/* Grille + barres */}
-              <div className="relative" style={{ width: gridWidth, height: rows.length * ROW_HEIGHT }}>
+              <div
+                ref={gridRef}
+                className="relative"
+                style={{ width: gridWidth, height: rows.length * ROW_HEIGHT }}
+              >
                 {/* Colonnes weekend */}
                 {Array.from({ length: totalDays }).map((_, i) => {
                   const d = addDays(rangeStart, i);
@@ -229,11 +332,20 @@ export default function GanttView({ tasks, onOpen }) {
                 )}
 
                 {/* Barres tâches */}
-                {rows.map(({ task, start, end }, rowIdx) => {
-                  const offsetDays = differenceInCalendarDays(start, rangeStart);
-                  const durationDays = differenceInCalendarDays(end, start) + 1;
+                {rows.map((row, rowIdx) => {
+                  const { task, start, end } = row;
+                  const isDragging = drag && drag.taskId === task.id;
+                  const baseOffset = differenceInCalendarDays(start, rangeStart);
+                  const baseDuration = differenceInCalendarDays(end, start) + 1;
+                  const offsetDays = isDragging ? drag.startOffsetDays : baseOffset;
+                  const durationDays = isDragging ? drag.durationDays : baseDuration;
                   const color = STATUS_COLORS[task.status] || STATUS_COLORS.todo;
                   const isHover = hoverTaskId === task.id;
+
+                  const previewStart = addDays(rangeStart, offsetDays);
+                  const previewEnd = addDays(previewStart, durationDays - 1);
+                  const tooltip = `${task.title}\n${format(previewStart, 'd MMM', { locale: fr })} → ${format(previewEnd, 'd MMM yyyy', { locale: fr })}`;
+
                   return (
                     <div
                       key={task.id}
@@ -245,14 +357,15 @@ export default function GanttView({ tasks, onOpen }) {
                         height: ROW_HEIGHT,
                       }}
                     >
-                      <button
-                        onClick={() => onOpen && onOpen(task)}
+                      <div
+                        onClick={() => handleBarClick(task)}
+                        onMouseDown={(e) => startDrag(e, row, 'move')}
                         onMouseEnter={() => setHoverTaskId(task.id)}
                         onMouseLeave={() => setHoverTaskId(null)}
-                        title={`${task.title}\n${format(start, 'd MMM', { locale: fr })} → ${format(end, 'd MMM yyyy', { locale: fr })}`}
-                        className={`absolute rounded-md text-white text-[11px] font-medium px-2 py-1 truncate transition shadow-sm hover:shadow-md ${
+                        title={tooltip}
+                        className={`absolute rounded-md text-white text-[11px] font-medium truncate transition-shadow shadow-sm hover:shadow-md select-none ${
                           isHover ? 'ring-2 ring-offset-1 ring-foreground/40' : ''
-                        }`}
+                        } ${canEdit ? 'cursor-grab active:cursor-grabbing' : 'cursor-pointer'}`}
                         style={{
                           left: offsetDays * DAY_WIDTH + 2,
                           width: Math.max(durationDays * DAY_WIDTH - 4, 20),
@@ -261,11 +374,31 @@ export default function GanttView({ tasks, onOpen }) {
                           opacity: task.status === 'done' ? 0.7 : 1,
                         }}
                       >
-                        <span className="truncate block">
+                        {canEdit && (
+                          <div
+                            onMouseDown={(e) => startDrag(e, row, 'resize-left')}
+                            className="absolute left-0 top-0 bottom-0 cursor-ew-resize hover:bg-black/20 rounded-l-md"
+                            style={{ width: HANDLE_WIDTH }}
+                          />
+                        )}
+                        <span
+                          className="truncate block px-2 py-1"
+                          style={{
+                            paddingLeft: canEdit ? HANDLE_WIDTH + 4 : 8,
+                            paddingRight: canEdit ? HANDLE_WIDTH + 4 : 8,
+                          }}
+                        >
                           {task.assignee_name ? `${task.assignee_name} · ` : ''}
                           {task.title}
                         </span>
-                      </button>
+                        {canEdit && (
+                          <div
+                            onMouseDown={(e) => startDrag(e, row, 'resize-right')}
+                            className="absolute right-0 top-0 bottom-0 cursor-ew-resize hover:bg-black/20 rounded-r-md"
+                            style={{ width: HANDLE_WIDTH }}
+                          />
+                        )}
+                      </div>
                     </div>
                   );
                 })}
@@ -292,6 +425,11 @@ export default function GanttView({ tasks, onOpen }) {
             {s.label}
           </span>
         ))}
+        {canEdit && (
+          <span className="ml-auto text-[11px] italic">
+            Glissez une barre pour la déplacer, tirez ses bords pour ajuster les dates.
+          </span>
+        )}
       </div>
 
       {tasksWithoutDates.length > 0 && (

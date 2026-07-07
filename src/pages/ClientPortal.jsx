@@ -458,7 +458,12 @@ export default function ClientPortal() {
                 onColumnsChange={handleColumnsChange}
               />
             ) : view === 'gantt' ? (
-              <GanttView tasks={filteredTasks} onOpen={setActiveTask} />
+              <GanttView
+                tasks={filteredTasks}
+                onOpen={setActiveTask}
+                onSave={handleTaskSave}
+                isAdmin={isAdmin}
+              />
             ) : (
               <TaskList
                 tasks={filteredTasks}
