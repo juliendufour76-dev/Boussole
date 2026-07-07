@@ -463,6 +463,20 @@ export default function ClientPortal() {
                 onOpen={setActiveTask}
                 onSave={handleTaskSave}
                 isAdmin={isAdmin}
+                onReorder={async (orderedIds) => {
+                  // Réordonne uniquement les tâches présentes dans la vue Gantt,
+                  // sans impacter les autres (`order` = index + 1 dans la nouvelle liste).
+                  const updates = orderedIds.map((id, i) => ({ id, order: i + 1 }));
+                  setTasks((prev) =>
+                    prev.map((t) => {
+                      const u = updates.find((x) => x.id === t.id);
+                      return u ? { ...t, order: u.order } : t;
+                    })
+                  );
+                  await Promise.all(
+                    updates.map((u) => base44.entities.Task.update(u.id, { order: u.order }))
+                  );
+                }}
               />
             ) : (
               <TaskList

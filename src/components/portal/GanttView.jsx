@@ -1,7 +1,7 @@
-import React, { useMemo, useRef, useState, useCallback } from 'react';
+import React, { useMemo, useRef, useState, useCallback, useEffect } from 'react';
 import { format, differenceInCalendarDays, addDays, startOfDay, isWeekend, isSameMonth } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { CalendarOff } from 'lucide-react';
+import { CalendarOff, GripVertical } from 'lucide-react';
 
 const DAY_WIDTH = 28; // largeur d'un jour en px
 const ROW_HEIGHT = 40;
@@ -35,15 +35,21 @@ function toISODate(d) {
  * Drag & resize des barres → met à jour start_date / due_date via onSave.
  * Les tâches sans date sont listées dans un bloc dédié en bas.
  */
-export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
+export default function GanttView({ tasks, onOpen, onSave, onReorder, isAdmin }) {
   const [hoverTaskId, setHoverTaskId] = useState(null);
   // Override local durant le drag : { taskId, startOffsetDays, durationDays, mode }
   const [drag, setDrag] = useState(null);
+  // Ordre local des lignes datées, écrasé par une réorganisation en cours.
+  // Chaque item : id de tâche. Recalculé quand la prop `tasks` change.
+  const [orderOverride, setOrderOverride] = useState(null);
+  // Drag de ligne : { taskId, fromIndex, toIndex, startY, moved }
+  const [rowDrag, setRowDrag] = useState(null);
   const gridRef = useRef(null);
   // Utilisé pour distinguer clic simple (ouverture drawer) et drag (mise à jour dates).
   const dragMovedRef = useRef(false);
 
   const canEdit = !!onSave && isAdmin !== false;
+  const canReorder = !!onReorder && isAdmin !== false;
 
   const { rows, tasksWithoutDates, rangeStart, rangeEnd, totalDays } = useMemo(() => {
     const withDates = [];
@@ -83,8 +89,15 @@ export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
     const rEnd = addDays(maxDate, 2);
     const days = differenceInCalendarDays(rEnd, rStart) + 1;
 
-    // Tri chronologique par date de début.
-    withDates.sort((a, b) => a.start - b.start);
+    // Ordre : on suit `task.order` si présent (utilisé dans la vue liste), sinon fallback chronologique.
+    withDates.sort((a, b) => {
+      const oa = a.task.order ?? null;
+      const ob = b.task.order ?? null;
+      if (oa != null && ob != null && oa !== ob) return oa - ob;
+      if (oa != null && ob == null) return -1;
+      if (oa == null && ob != null) return 1;
+      return a.start - b.start;
+    });
 
     return {
       rows: withDates,
@@ -94,6 +107,31 @@ export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
       totalDays: days,
     };
   }, [tasks]);
+
+  // Applique l'override d'ordre local (pendant/juste après le drag vertical).
+  const orderedRows = useMemo(() => {
+    if (!orderOverride) return rows;
+    const byId = new Map(rows.map((r) => [r.task.id, r]));
+    const arranged = [];
+    orderOverride.forEach((id) => {
+      const r = byId.get(id);
+      if (r) {
+        arranged.push(r);
+        byId.delete(id);
+      }
+    });
+    // Ajoute les nouvelles lignes non présentes dans l'override (au cas où).
+    byId.forEach((r) => arranged.push(r));
+    return arranged;
+  }, [rows, orderOverride]);
+
+  // Reset l'override quand la source (tasks) reflète l'ordre attendu.
+  useEffect(() => {
+    if (!orderOverride) return;
+    const currentIds = rows.map((r) => r.task.id).join('|');
+    const overrideIds = orderOverride.filter((id) => rows.some((r) => r.task.id === id)).join('|');
+    if (currentIds === overrideIds) setOrderOverride(null);
+  }, [rows, orderOverride]);
 
   /**
    * Démarre un drag sur une barre.
@@ -177,6 +215,62 @@ export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
     }
     onOpen && onOpen(task);
   };
+
+  /**
+   * Démarre un drag vertical de ligne (réordonnancement).
+   * `initialOrderIds` : snapshot de l'ordre au moment du mousedown.
+   */
+  const startRowDrag = useCallback(
+    (e, task, fromIndex, initialOrderIds) => {
+      if (!canReorder) return;
+      e.preventDefault();
+      e.stopPropagation();
+
+      const startY = e.clientY;
+      setRowDrag({ taskId: task.id, fromIndex, toIndex: fromIndex });
+
+      const onMove = (ev) => {
+        const deltaRows = Math.round((ev.clientY - startY) / ROW_HEIGHT);
+        let toIndex = fromIndex + deltaRows;
+        if (toIndex < 0) toIndex = 0;
+        if (toIndex > initialOrderIds.length - 1) toIndex = initialOrderIds.length - 1;
+
+        setRowDrag((prev) => (prev ? { ...prev, toIndex } : prev));
+
+        // Recalcule un override d'ordre pour l'aperçu visuel.
+        if (toIndex !== fromIndex) {
+          const next = [...initialOrderIds];
+          const [moved] = next.splice(fromIndex, 1);
+          next.splice(toIndex, 0, moved);
+          setOrderOverride(next);
+        } else {
+          setOrderOverride(initialOrderIds);
+        }
+      };
+
+      const onUp = () => {
+        document.removeEventListener('mousemove', onMove);
+        document.removeEventListener('mouseup', onUp);
+        setRowDrag((prev) => {
+          if (!prev) return null;
+          if (prev.toIndex !== prev.fromIndex) {
+            const next = [...initialOrderIds];
+            const [moved] = next.splice(prev.fromIndex, 1);
+            next.splice(prev.toIndex, 0, moved);
+            // Persistance : on délègue au parent (identique à la logique de la vue liste).
+            Promise.resolve(onReorder(next)).catch(() => {});
+          } else {
+            setOrderOverride(null);
+          }
+          return null;
+        });
+      };
+
+      document.addEventListener('mousemove', onMove);
+      document.addEventListener('mouseup', onUp);
+    },
+    [canReorder, onReorder]
+  );
 
   if (rows.length === 0) {
     return (
@@ -281,32 +375,58 @@ export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
 
             {/* Lignes */}
             <div className="flex">
-              {/* Colonne de gauche : noms des tâches */}
+              {/* Colonne de gauche : noms des tâches + poignée de réorganisation */}
               <div
                 className="shrink-0 border-r border-border/60"
                 style={{ width: LEFT_COL_WIDTH }}
               >
-                {rows.map(({ task }) => (
-                  <button
-                    key={task.id}
-                    onClick={() => onOpen && onOpen(task)}
-                    onMouseEnter={() => setHoverTaskId(task.id)}
-                    onMouseLeave={() => setHoverTaskId(null)}
-                    className={`w-full text-left px-4 flex items-center border-b border-border/30 hover:bg-muted/50 transition ${
-                      hoverTaskId === task.id ? 'bg-muted/50' : ''
-                    }`}
-                    style={{ height: ROW_HEIGHT }}
-                  >
-                    <span className="text-sm text-foreground truncate">{task.title}</span>
-                  </button>
-                ))}
+                {orderedRows.map(({ task }, idx) => {
+                  const isRowDragged = rowDrag && rowDrag.taskId === task.id;
+                  return (
+                    <div
+                      key={task.id}
+                      onMouseEnter={() => setHoverTaskId(task.id)}
+                      onMouseLeave={() => setHoverTaskId(null)}
+                      className={`group w-full flex items-center border-b border-border/30 transition ${
+                        hoverTaskId === task.id ? 'bg-muted/50' : ''
+                      } ${isRowDragged ? 'bg-muted opacity-80' : ''}`}
+                      style={{ height: ROW_HEIGHT }}
+                    >
+                      {canReorder && (
+                        <div
+                          onMouseDown={(e) =>
+                            startRowDrag(
+                              e,
+                              task,
+                              idx,
+                              orderedRows.map((r) => r.task.id)
+                            )
+                          }
+                          title="Glisser pour réordonner"
+                          className="pl-2 pr-1 h-full flex items-center cursor-grab active:cursor-grabbing text-muted-foreground opacity-0 group-hover:opacity-100 transition"
+                        >
+                          <GripVertical className="w-3.5 h-3.5" />
+                        </div>
+                      )}
+                      <button
+                        onClick={() => onOpen && onOpen(task)}
+                        className={`flex-1 min-w-0 text-left flex items-center h-full ${
+                          canReorder ? 'pr-4' : 'px-4'
+                        }`}
+                        style={canReorder ? { paddingLeft: 4 } : undefined}
+                      >
+                        <span className="text-sm text-foreground truncate">{task.title}</span>
+                      </button>
+                    </div>
+                  );
+                })}
               </div>
 
               {/* Grille + barres */}
               <div
                 ref={gridRef}
                 className="relative"
-                style={{ width: gridWidth, height: rows.length * ROW_HEIGHT }}
+                style={{ width: gridWidth, height: orderedRows.length * ROW_HEIGHT }}
               >
                 {/* Colonnes weekend */}
                 {Array.from({ length: totalDays }).map((_, i) => {
@@ -332,7 +452,7 @@ export default function GanttView({ tasks, onOpen, onSave, isAdmin }) {
                 )}
 
                 {/* Barres tâches */}
-                {rows.map((row, rowIdx) => {
+                {orderedRows.map((row, rowIdx) => {
                   const { task, start, end } = row;
                   const isDragging = drag && drag.taskId === task.id;
                   const baseOffset = differenceInCalendarDays(start, rangeStart);
