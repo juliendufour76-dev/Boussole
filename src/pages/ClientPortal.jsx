@@ -19,6 +19,7 @@ import BentoSidebar from '@/components/portal/BentoSidebar';
 import ThemeEditor from '@/components/portal/ThemeEditor';
 import ThemeApplier from '@/components/portal/ThemeApplier';
 import ProjectViewSwitcher from '@/components/portal/ProjectViewSwitcher';
+import ShareProjectButton from '@/components/portal/ShareProjectButton';
 import KanbanBoard from '@/components/kanban/KanbanBoard';
 import GanttView from '@/components/portal/GanttView';
 import { ProgressContent } from '@/components/portal/SystemTileContent';
@@ -347,7 +348,8 @@ export default function ClientPortal() {
               </span>
             )}
           </div>
-          <div className="flex items-center gap-1">
+          <div className="flex items-center gap-2">
+            <ShareProjectButton project={project} />
             {isAdmin && (
               <ThemeEditor
                 theme={project.theme}
