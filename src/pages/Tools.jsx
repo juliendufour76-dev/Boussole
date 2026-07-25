@@ -1,36 +1,20 @@
-import React, { useEffect, useState } from 'react';
+import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { LogOut, Wrench, Briefcase, Menu } from 'lucide-react';
+import { LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import UpSiteLogo from '@/components/UpSiteLogo';
-import CircularNavigation from '@/components/ui/circular-navigation';
+import { MenuVertical } from '@/components/ui/menu-vertical';
 
 const TOOLS = [
-  {
-    id: 'webprojects',
-    title: 'Projet Web',
-    description: 'Pilotez vos projets clients : tâches, documents, ressources et timeline.',
-    icon: Briefcase,
-    href: '/webprojects',
-    name: 'Projet Web',
-  },
-  {
-    id: 'maintenance',
-    title: 'Maintenance Pump up',
-    description: 'Ticketing, parc client & support technique.',
-    icon: Wrench,
-    href: '/maintenance',
-    name: 'Maintenance',
-  },
+  { label: 'Projet Web', href: '/webprojects' },
+  { label: 'Maintenance Pump up', href: '/maintenance' },
 ];
 
 export default function Tools() {
   const navigate = useNavigate();
   const { user, isAuthenticated, isLoadingAuth, logout } = useAuth();
-  const [navOpen, setNavOpen] = useState(false);
-  const toggleMenu = () => setNavOpen((s) => !s);
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) {
@@ -89,52 +73,10 @@ export default function Tools() {
           </p>
         </motion.div>
 
-        <div className="flex flex-col items-center gap-6">
-          {TOOLS.map((tool, i) => (
-            <motion.button
-              key={tool.id}
-              initial={{ opacity: 0, y: 12 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ delay: 0.05 + i * 0.05 }}
-              onClick={() => navigate(tool.href)}
-              className="group w-full max-w-md text-left rounded-2xl bg-card border border-border/60 p-7 hover:border-primary/40 hover:shadow-md transition flex items-center gap-5"
-            >
-              <div className="w-14 h-14 rounded-2xl flex items-center justify-center bg-primary/10 text-primary shrink-0">
-                <tool.icon className="w-6 h-6" />
-              </div>
-              <div className="min-w-0 flex-1">
-                <div className="text-lg font-semibold text-foreground">{tool.title}</div>
-                <p className="text-sm text-muted-foreground mt-1 leading-relaxed">
-                  {tool.description}
-                </p>
-              </div>
-            </motion.button>
-          ))}
-
-          <div className="my-6 w-full max-w-md flex items-center gap-4">
-            <div className="h-px flex-1 bg-border/60" />
-            <span className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground">
-              ou
-            </span>
-            <div className="h-px flex-1 bg-border/60" />
-          </div>
-
-          <Button
-            onClick={toggleMenu}
-            size="lg"
-            className="gap-2 rounded-full px-8"
-          >
-            <Menu className="w-4 h-4" />
-            Navigation circulaire
-          </Button>
+        <div className="flex justify-center">
+          <MenuVertical menuItems={TOOLS} />
         </div>
       </main>
-
-      <CircularNavigation
-        navItems={TOOLS}
-        isOpen={navOpen}
-        toggleMenu={toggleMenu}
-      />
     </div>
   );
 }
