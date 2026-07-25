@@ -57,22 +57,6 @@ export default function Tools() {
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-16">
-        <motion.div
-          initial={{ opacity: 0, y: 8 }}
-          animate={{ opacity: 1, y: 0 }}
-          className="mb-12 text-center"
-        >
-          <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-3">
-            Vos outils
-          </div>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground font-sans">
-            Vers quel outil souhaitez-vous aller&nbsp;?
-          </h1>
-          <p className="mt-3 text-sm text-muted-foreground">
-            Choisissez un espace pour démarrer.
-          </p>
-        </motion.div>
-
         <div className="flex justify-center">
           <MenuVertical menuItems={TOOLS} />
         </div>
