@@ -171,13 +171,21 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
             exit={{ opacity: 0 }}
             onClick={onClose}
           />
-          <motion.aside
-            className="fixed right-0 top-0 bottom-0 w-full max-w-2xl bg-background z-50 shadow-2xl flex flex-col"
-            initial={{ x: '100%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '100%' }}
-            transition={{ type: 'spring', stiffness: 300, damping: 32 }}
+          <motion.div
+            className="fixed inset-0 z-50 flex items-center justify-center p-4"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            onClick={onClose}
           >
+            <motion.div
+              className="w-full max-w-2xl max-h-[90vh] bg-background rounded-2xl shadow-2xl flex flex-col overflow-hidden"
+              initial={{ scale: 0.96, opacity: 0 }}
+              animate={{ scale: 1, opacity: 1 }}
+              exit={{ scale: 0.96, opacity: 0 }}
+              transition={{ type: 'spring', stiffness: 300, damping: 30 }}
+              onClick={(e) => e.stopPropagation()}
+            >
             {/* Header */}
             <div className="px-6 py-4 border-b border-border flex items-start justify-between gap-3">
               <div className="min-w-0 flex-1">
@@ -460,7 +468,8 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
             <div className="border-t border-border px-6 py-4 bg-card">
               <TicketComposer onSubmit={handleSendMessage} sending={sending} />
             </div>
-          </motion.aside>
+            </motion.div>
+          </motion.div>
 
           <TicketEditDialog
             open={editOpen}
