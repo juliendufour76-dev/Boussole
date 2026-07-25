@@ -65,7 +65,7 @@ export default function Tools() {
           <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-3">
             Vos outils
           </div>
-          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
+          <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground font-sans">
             Vers quel outil souhaitez-vous aller&nbsp;?
           </h1>
           <p className="mt-3 text-sm text-muted-foreground">
