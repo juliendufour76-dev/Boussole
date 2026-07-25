@@ -1,7 +1,8 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Wrench, LayoutGrid, Globe2, Settings, ArrowLeft, LogOut, Chrome } from 'lucide-react';
+import { LayoutGrid, Globe2, Settings, ArrowLeft, LogOut, Chrome } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 const NAV = [
   { to: '/maintenance', label: 'Tickets', icon: LayoutGrid, end: true },
@@ -24,11 +25,9 @@ export default function MaintenanceShell({ children }) {
       <aside className="w-60 shrink-0 border-r border-border bg-card flex flex-col">
         <div className="px-5 py-5 border-b border-border">
           <Link to="/tools" className="flex items-center gap-2.5 group">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-primary">
-              <Wrench className="w-4 h-4 text-primary-foreground" />
-            </div>
+            <UpSiteLogo variant="mark" size="sm" />
             <div>
-              <div className="text-sm font-semibold leading-tight text-foreground">Pump up</div>
+              <div className="text-sm font-semibold leading-tight text-foreground">UpSite</div>
               <div className="text-[11px] text-muted-foreground">Maintenance</div>
             </div>
           </Link>
