@@ -2,6 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
 import { Compass, LogOut, Plus, Search, ArrowLeft, Archive } from 'lucide-react';
+import ThemeToggle from '@/components/ThemeToggle';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -126,6 +127,7 @@ export default function WebProjects() {
             >
               <Plus className="w-3.5 h-3.5" /> Nouveau projet
             </Button>
+            <ThemeToggle />
             <Button
               onClick={() => logout()}
               variant="ghost"
