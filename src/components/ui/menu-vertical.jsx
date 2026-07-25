@@ -9,7 +9,7 @@ const MotionLink = motion.create(Link);
  * Menu vertical animé : la flèche et le libellé glissent au survol.
  * Adapté à React Router (Link + `to`) au lieu de next/link.
  */
-export const MenuVertical = ({ menuItems = [], color = '#f85126', skew = 0 }) => {
+export const MenuVertical = ({ menuItems = [], color = '#f85126', skew = 0, textColor }) => {
   return (
     <div className="flex w-fit flex-col gap-4 px-10">
       {menuItems.map((item, index) => (
@@ -33,11 +33,12 @@ export const MenuVertical = ({ menuItems = [], color = '#f85126', skew = 0 }) =>
           <MotionLink
             to={item.href}
             variants={{
-              initial: { x: -40, color: 'inherit' },
+              initial: { x: -40, color: textColor || 'inherit' },
               hover: { x: 0, color, skewX: skew },
             }}
             transition={{ duration: 0.3, ease: 'easeOut' }}
             className="font-semibold text-4xl no-underline"
+            style={textColor ? { color: textColor } : undefined}
           >
             {item.label}
           </MotionLink>

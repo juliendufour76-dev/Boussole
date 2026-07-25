@@ -8,7 +8,6 @@ import UpSiteLogo from '@/components/UpSiteLogo';
 import { MenuVertical } from '@/components/ui/menu-vertical';
 import { SplineScene } from '@/components/ui/splite';
 import { Spotlight } from '@/components/ui/spotlight';
-import { Card } from '@/components/ui/card';
 
 const TOOLS = [
   { label: 'Projet Web', href: '/webprojects' },
@@ -34,16 +33,29 @@ export default function Tools() {
   }
 
   return (
-    <div className="min-h-screen bg-background">
-      <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85">
+    <div className="relative min-h-screen bg-black text-white overflow-hidden">
+      {/* Fond plein écran : robot 3D */}
+      <div className="fixed inset-0 z-0 bg-black">
+        <Spotlight
+          className="-top-40 left-0 md:left-60 md:-top-20"
+          fill="white"
+        />
+        <SplineScene
+          scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
+          className="w-full h-full"
+        />
+      </div>
+
+      {/* Header */}
+      <header className="sticky top-0 z-30 border-b border-white/10 backdrop-blur bg-black/40">
         <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
           <div className="flex items-center gap-3">
             <UpSiteLogo size="sm" variant="mark" />
             <div>
-              <div className="text-lg font-semibold leading-tight text-foreground">
+              <div className="text-lg font-semibold leading-tight text-white">
                 UpSite
               </div>
-              <div className="text-[11px] text-muted-foreground">
+              <div className="text-[11px] text-white/60">
                 {user?.full_name || user?.email}
               </div>
             </div>
@@ -52,32 +64,17 @@ export default function Tools() {
             onClick={() => logout()}
             variant="ghost"
             size="sm"
-            className="gap-2 rounded-full text-foreground"
+            className="gap-2 rounded-full text-white hover:bg-white/10 hover:text-white"
           >
             <LogOut className="w-3.5 h-3.5" /> Se déconnecter
           </Button>
         </div>
       </header>
 
-      <main className="max-w-5xl mx-auto px-6 py-16">
-        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
-          <div className="flex justify-center md:justify-start">
-            <MenuVertical menuItems={TOOLS} />
-          </div>
-          <Card className="w-full h-[500px] bg-black/[0.96] relative overflow-hidden">
-            <Spotlight
-              className="-top-40 left-0 md:left-60 md:-top-20"
-              fill="white"
-            />
-            <div className="flex h-full">
-              <div className="flex-1 relative">
-                <SplineScene
-                  scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
-                  className="w-full h-full"
-                />
-              </div>
-            </div>
-          </Card>
+      {/* Menu */}
+      <main className="relative z-10 max-w-5xl mx-auto px-6 py-16 min-h-[calc(100vh-73px)] flex items-center">
+        <div className="flex justify-center md:justify-start">
+          <MenuVertical menuItems={TOOLS} textColor="#ffffff" />
         </div>
       </main>
     </div>
