@@ -111,7 +111,7 @@ export default function MaintenanceTickets() {
 
   return (
     <MaintenanceShell>
-      <div className="px-8 py-8">
+      <div>
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
             <div>
@@ -132,7 +132,7 @@ export default function MaintenanceTickets() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher…"
-                  className="pl-9 h-10 w-56"
+                  className="pl-9 h-10 w-64 rounded-xl border-0 bg-card"
                 />
               </div>
               <Select value={siteFilter} onValueChange={setSiteFilter}>
@@ -149,7 +149,7 @@ export default function MaintenanceTickets() {
                   ))}
                 </SelectContent>
               </Select>
-              <Button onClick={() => setCreateOpen(true)} className="gap-2">
+              <Button onClick={() => setCreateOpen(true)} className="gap-2 rounded-full">
                 <Plus className="w-4 h-4" /> Nouveau ticket
               </Button>
             </div>

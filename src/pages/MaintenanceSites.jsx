@@ -193,7 +193,7 @@ export default function MaintenanceSites() {
 
   return (
     <MaintenanceShell>
-      <div className="px-8 py-8">
+      <div>
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
             <div>
@@ -213,7 +213,7 @@ export default function MaintenanceSites() {
                 onClick={syncGsc}
                 variant="outline"
                 disabled={syncingGsc}
-                className="gap-2"
+                className="gap-2 rounded-full"
               >
                 {syncingGsc ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -222,7 +222,7 @@ export default function MaintenanceSites() {
                 )}
                 {syncingGsc ? 'Synchronisation…' : 'Synchroniser les GSC'}
               </Button>
-              <Button onClick={openCreate} className="gap-2">
+              <Button onClick={openCreate} className="gap-2 rounded-full">
                 <Plus className="w-4 h-4" /> Ajouter un site
               </Button>
             </div>
@@ -237,7 +237,7 @@ export default function MaintenanceSites() {
                   value={search}
                   onChange={(e) => setSearch(e.target.value)}
                   placeholder="Rechercher un site, un client…"
-                  className="pl-9 h-10"
+                  className="pl-9 h-10 rounded-xl border-0 bg-card"
                 />
               </div>
               <Select value={contractFilter} onValueChange={setContractFilter}>
@@ -289,7 +289,7 @@ export default function MaintenanceSites() {
                 <button
                   key={site.id}
                   onClick={() => openEdit(site)}
-                  className="text-left rounded-2xl bg-card border border-border/60 p-5 hover:border-primary/40 hover:shadow-sm transition group relative"
+                  className="text-left rounded-2xl bg-card/30 backdrop-blur-md border border-border/50 p-5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition group relative"
                 >
                   {/* Badge contrat en haut à droite */}
                   <div className="absolute top-3 right-3 flex items-center gap-1.5">

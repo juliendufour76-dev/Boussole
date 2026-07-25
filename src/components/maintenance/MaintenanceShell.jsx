@@ -1,8 +1,9 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { LayoutGrid, Globe2, Settings, ArrowLeft, LogOut, Chrome } from 'lucide-react';
+import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import UpSiteLogo from '@/components/UpSiteLogo';
+import { Button } from '@/components/ui/button';
+import ThemeToggle from '@/components/ThemeToggle';
 
 const NAV = [
   { to: '/maintenance', label: 'Tickets', icon: LayoutGrid, end: true },
@@ -20,20 +21,46 @@ export default function MaintenanceShell({ children }) {
   const { user, logout } = useAuth();
 
   return (
-    <div className="maintenance-theme min-h-screen bg-background flex">
-      {/* Sidebar */}
-      <aside className="w-60 shrink-0 border-r border-border bg-card flex flex-col">
-        <div className="px-5 py-5 border-b border-border">
-          <Link to="/tools" className="flex items-center gap-2.5 group">
-            <UpSiteLogo variant="mark" size="sm" />
-            <div>
-              <div className="text-sm font-semibold leading-tight text-foreground">UpSite</div>
-              <div className="text-[11px] text-muted-foreground">Maintenance</div>
+    <div className="min-h-screen bg-background">
+      {/* Header — aligné sur la DA de /webprojects */}
+      <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85">
+        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-foreground">
+              <Wrench className="w-4 h-4 text-primary" />
             </div>
-          </Link>
+            <div>
+              <div className="text-lg font-semibold leading-tight text-foreground">
+                UpSite
+              </div>
+              <div className="text-[11px] text-muted-foreground">
+                {user?.full_name || user?.email}
+              </div>
+            </div>
+          </div>
+          <div className="flex items-center gap-2">
+            <Button
+              onClick={() => navigate('/tools')}
+              variant="ghost"
+              size="sm"
+              className="gap-2 rounded-full text-foreground"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" /> Outils
+            </Button>
+            <ThemeToggle />
+            <Button
+              onClick={() => logout()}
+              variant="ghost"
+              size="sm"
+              className="gap-2 rounded-full text-foreground"
+            >
+              <LogOut className="w-3.5 h-3.5" /> Se déconnecter
+            </Button>
+          </div>
         </div>
 
-        <nav className="flex-1 px-3 py-4 space-y-1">
+        {/* Sous-barre de navigation */}
+        <div className="max-w-6xl mx-auto px-6 pb-3 flex items-center gap-1">
           {NAV.map((item) => {
             const Icon = item.icon;
             const active = item.end
@@ -43,52 +70,29 @@ export default function MaintenanceShell({ children }) {
               <Link
                 key={item.to}
                 to={item.to}
-                className={`flex items-center gap-2.5 px-3 py-2 rounded-lg text-sm transition ${
+                className={`flex items-center gap-2 px-3 py-1.5 rounded-full text-xs transition ${
                   active
-                    ? 'bg-primary text-primary-foreground'
+                    ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:bg-muted hover:text-foreground'
                 }`}
               >
-                <Icon className="w-4 h-4" />
-                {item.label}
+                <Icon className="w-3.5 h-3.5" /> {item.label}
               </Link>
             );
           })}
-        </nav>
-
-        <div className="p-3 border-t border-border space-y-1">
-          <button
-            onClick={() => navigate('/tools')}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition"
-          >
-            <ArrowLeft className="w-3.5 h-3.5" /> Retour aux outils
-          </button>
-          {user && (
-            <div className="px-3 py-2 text-[11px] text-muted-foreground truncate">
-              {user.full_name || user.email}
-            </div>
-          )}
-          <button
-            onClick={() => logout()}
-            className="w-full flex items-center gap-2 px-3 py-2 rounded-lg text-xs text-muted-foreground hover:bg-muted hover:text-foreground transition"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Se déconnecter
-          </button>
           <a
             href={EXTENSION_DOWNLOAD_URL}
             download
             target="_blank"
             rel="noopener noreferrer"
-            className="mt-2 flex items-center gap-2 px-3 py-2 rounded-lg text-xs border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
+            className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
           >
-            <Chrome className="w-3.5 h-3.5" />
-            <span className="flex-1">Extension Chrome</span>
-            <span className="text-[10px] uppercase tracking-wider opacity-70">.zip</span>
+            <Chrome className="w-3.5 h-3.5" /> Extension Chrome
           </a>
         </div>
-      </aside>
+      </header>
 
-      <main className="flex-1 min-w-0">{children}</main>
+      <main className="max-w-6xl mx-auto px-6 py-10">{children}</main>
     </div>
   );
 }

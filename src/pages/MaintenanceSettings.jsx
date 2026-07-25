@@ -73,7 +73,7 @@ export default function MaintenanceSettings() {
 
   return (
     <MaintenanceShell>
-      <div className="px-8 py-8 max-w-3xl">
+      <div className="max-w-3xl">
         <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
           Maintenance Pump up
         </div>
