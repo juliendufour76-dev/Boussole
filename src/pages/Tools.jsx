@@ -6,6 +6,9 @@ import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import UpSiteLogo from '@/components/UpSiteLogo';
 import { MenuVertical } from '@/components/ui/menu-vertical';
+import { SplineScene } from '@/components/ui/splite';
+import { Spotlight } from '@/components/ui/spotlight';
+import { Card } from '@/components/ui/card';
 
 const TOOLS = [
   { label: 'Projet Web', href: '/webprojects' },
@@ -57,8 +60,24 @@ export default function Tools() {
       </header>
 
       <main className="max-w-5xl mx-auto px-6 py-16">
-        <div className="flex justify-center">
-          <MenuVertical menuItems={TOOLS} />
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-8 items-center">
+          <div className="flex justify-center md:justify-start">
+            <MenuVertical menuItems={TOOLS} />
+          </div>
+          <Card className="w-full h-[500px] bg-black/[0.96] relative overflow-hidden">
+            <Spotlight
+              className="-top-40 left-0 md:left-60 md:-top-20"
+              fill="white"
+            />
+            <div className="flex h-full">
+              <div className="flex-1 relative">
+                <SplineScene
+                  scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
+                  className="w-full h-full"
+                />
+              </div>
+            </div>
+          </Card>
         </div>
       </main>
     </div>
