@@ -1,13 +1,7 @@
 import React, { useEffect } from 'react';
 import { useNavigate } from 'react-router-dom';
-import { motion } from 'framer-motion';
-import { LogOut } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
-import { Button } from '@/components/ui/button';
-import UpSiteLogo from '@/components/UpSiteLogo';
 import { MenuVertical } from '@/components/ui/menu-vertical';
-import { SplineScene } from '@/components/ui/splite';
-import { Spotlight } from '@/components/ui/spotlight';
 
 const TOOLS = [
   { label: 'Projet Web', href: '/webprojects' },
@@ -16,7 +10,7 @@ const TOOLS = [
 
 export default function Tools() {
   const navigate = useNavigate();
-  const { user, isAuthenticated, isLoadingAuth, logout } = useAuth();
+  const { isAuthenticated, isLoadingAuth } = useAuth();
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) {
@@ -33,50 +27,10 @@ export default function Tools() {
   }
 
   return (
-    <div className="relative min-h-screen bg-black text-white overflow-hidden">
-      {/* Fond plein écran : robot 3D */}
-      <div className="fixed inset-0 z-0 bg-black">
-        <Spotlight
-          className="-top-40 left-0 md:left-60 md:-top-20"
-          fill="white"
-        />
-        <SplineScene
-          scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
-          className="w-full h-full"
-        />
+    <div className="min-h-screen bg-black flex items-center">
+      <div className="w-full max-w-5xl mx-auto px-6">
+        <MenuVertical menuItems={TOOLS} textColor="#ffffff" />
       </div>
-
-      {/* Header */}
-      <header className="sticky top-0 z-30 border-b border-white/10 backdrop-blur bg-black/40">
-        <div className="max-w-5xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
-          <div className="flex items-center gap-3">
-            <UpSiteLogo size="sm" variant="mark" />
-            <div>
-              <div className="text-lg font-semibold leading-tight text-white">
-                UpSite
-              </div>
-              <div className="text-[11px] text-white/60">
-                {user?.full_name || user?.email}
-              </div>
-            </div>
-          </div>
-          <Button
-            onClick={() => logout()}
-            variant="ghost"
-            size="sm"
-            className="gap-2 rounded-full text-white hover:bg-white/10 hover:text-white"
-          >
-            <LogOut className="w-3.5 h-3.5" /> Se déconnecter
-          </Button>
-        </div>
-      </header>
-
-      {/* Menu */}
-      <main className="relative z-10 max-w-5xl mx-auto px-6 py-16 min-h-[calc(100vh-73px)] flex items-center">
-        <div className="flex justify-center md:justify-start">
-          <MenuVertical menuItems={TOOLS} textColor="#ffffff" />
-        </div>
-      </main>
     </div>
   );
 }
