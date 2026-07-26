@@ -1,7 +1,9 @@
 // Updates a ticket's status / assignee / priority / due_date and logs a system message.
 // When the status transitions to "validated", an automatic closure e-mail is sent
 // to the original requester (the e-mail provided in the form).
+// Restricted to authenticated agency users (admin / manager / developpeur).
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { resolveTicketCaller } from '../../shared/maintenanceAuth.ts';
 
 const STATUS_LABELS = {
   todo: 'À faire',
@@ -130,11 +132,25 @@ Deno.serve(async (req) => {
   if (req.method !== 'POST') return Response.json({ error: 'Method not allowed' }, { status: 405 });
   try {
     const base44 = createClientFromRequest(req);
-    const { ticket_id, patch, actor_name, actor_email, actor_type = 'agency' } = await req.json();
+    const { ticket_id, patch, access_token } = await req.json();
     if (!ticket_id || !patch) return Response.json({ error: 'Champs manquants' }, { status: 400 });
 
     const ticket = await base44.asServiceRole.entities.Ticket.get(ticket_id);
     if (!ticket) return Response.json({ error: 'Ticket introuvable' }, { status: 404 });
+
+    // Only authenticated agency users may modify a ticket.
+    let caller;
+    try {
+      caller = await resolveTicketCaller(base44, { ticket, access_token });
+    } catch (e) {
+      return Response.json({ error: e.message }, { status: 403 });
+    }
+    if (caller.kind !== 'agency') {
+      return Response.json({ error: 'Action réservée à l\'équipe' }, { status: 403 });
+    }
+    const actor_name = caller.author_name;
+    const actor_email = caller.author_email;
+    const actor_type = caller.author_type;
 
     const updates = { ...patch };
 

@@ -19,6 +19,7 @@ export default function ClientAccess() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [sent, setSent] = useState(false);
 
   // Auto-redirect : si l'utilisateur est déjà authentifié (lien d'invitation, retour Google),
   // on le route automatiquement selon son rôle.
@@ -66,12 +67,11 @@ export default function ClientAccess() {
       email: cleanEmail,
     });
 
-    const projects = data.projects || [];
-    if (projects.length >= 1 && projects[0].access_token) {
-      navigate(getProjectPortalPath(projects[0].access_token));
-    } else {
-      setError({ type: 'not_found' });
+    if (data.email_sent) {
+      setSent(true);
+      return;
     }
+    setError({ type: 'not_found' });
   };
 
   return (
@@ -140,7 +140,19 @@ export default function ClientAccess() {
           </div>
 
           {/* Client magic link — secondary */}
-          {!showClientForm ? (
+          {sent ? (
+            <div
+              className="rounded-xl p-4 border text-center space-y-1"
+              style={{ background: 'rgba(34,197,94,0.07)', borderColor: 'rgba(34,197,94,0.3)' }}
+            >
+              <div className="text-sm font-semibold" style={{ color: '#0a2126' }}>
+                Lien envoyé ✉️
+              </div>
+              <div className="text-[12px] leading-relaxed" style={{ color: '#0a2126', opacity: 0.7 }}>
+                Un lien d'accès à votre projet vient d'être envoyé à <strong>{email}</strong>. Vérifiez votre boîte de réception.
+              </div>
+            </div>
+          ) : !showClientForm ? (
             <button
               onClick={() => setShowClientForm(true)}
               className="w-full text-sm py-2 rounded-lg flex items-center justify-center gap-1.5 hover:underline transition"

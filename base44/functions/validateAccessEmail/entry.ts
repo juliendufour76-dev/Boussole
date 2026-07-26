@@ -1,4 +1,17 @@
+// Validates a client email and sends the project access link(s) by email.
+// The access_token is NEVER returned in the HTTP response — only delivered to
+// the verified email address. Team members are redirected to Google login.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
+import { buildOrigin } from '../../shared/maintenanceAuth.ts';
+
+const TEAM_ROLES = ['admin', 'manager', 'developpeur', 'traffic_manager'];
+
+function escapeHtml(s) {
+  return String(s ?? '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;');
+}
 
 Deno.serve(async (req) => {
   try {
@@ -17,7 +30,6 @@ Deno.serve(async (req) => {
       );
     }
 
-    // Service role: read across the workspace
     const sr = base44.asServiceRole;
 
     // 1. Find all projects where email matches: created_by, members[].email,
@@ -29,14 +41,16 @@ Deno.serve(async (req) => {
       return members.some((m) => (m.email || '').toLowerCase() === rawEmail);
     });
 
-    // 2. Also check if user is a Base44 registered user (admin / team)
-    let isRegisteredUser = false;
+    // 2. Is the address a registered team user?
+    let registeredUser = null;
     try {
       const users = await sr.entities.User.filter({ email: rawEmail }, '-created_date', 1);
-      isRegisteredUser = (users || []).length > 0;
+      registeredUser = (users && users[0]) || null;
     } catch (_e) {
-      isRegisteredUser = false;
+      registeredUser = null;
     }
+    const isTeamUser =
+      !!registeredUser && TEAM_ROLES.includes(String(registeredUser.role || '').toLowerCase());
 
     // 3. Tasks assignee match (covers people assigned but not added as members)
     let projectsFromTasks = [];
@@ -51,22 +65,20 @@ Deno.serve(async (req) => {
       ...projectsFromTasks.filter((p) => !projectsByEmail.some((q) => q.id === p.id)),
     ];
 
-    // Authorized if:
-    // - registered Base44 user (sees all their projects), OR
-    // - email tied to at least one project (member or task assignee)
-    const authorized = isRegisteredUser || merged.length > 0;
+    const authorized = isTeamUser || merged.length > 0;
 
     if (!authorized) {
-      return Response.json({
-        authorized: false,
-        reason: 'not_found',
-      });
+      return Response.json({ authorized: false, reason: 'not_found' });
     }
 
-    // For registered users, return all projects they have access to
-    // (created_by or member of)
+    // Team members authenticate via Google — no token is disclosed.
+    if (isTeamUser) {
+      return Response.json({ authorized: true, is_registered_user: true });
+    }
+
+    // Clients: deliver the access link(s) by email only.
     let accessibleProjects = merged;
-    if (isRegisteredUser) {
+    if (registeredUser) {
       accessibleProjects = allProjects.filter((p) => {
         if ((p.created_by || '').toLowerCase() === rawEmail) return true;
         const members = Array.isArray(p.members) ? p.members : [];
@@ -74,30 +86,39 @@ Deno.serve(async (req) => {
       });
     }
 
-    // Pick a display name from the first project's member entry if available
-    let displayName = '';
-    for (const p of accessibleProjects) {
-      const m = (p.members || []).find(
-        (x) => (x.email || '').toLowerCase() === rawEmail
-      );
-      if (m?.name) {
-        displayName = m.name;
-        break;
+    const origin = buildOrigin(req);
+    const links = accessibleProjects
+      .filter((p) => p.access_token)
+      .map(
+        (p) =>
+          `<li style="margin:6px 0;"><a href="${origin}/portail/${p.access_token}" style="display:inline-block;background:#f85126;color:#ffffff;padding:10px 18px;border-radius:8px;text-decoration:none;font-size:14px;font-weight:500;">${escapeHtml(p.name || 'Projet')}</a></li>`
+      )
+      .join('');
+
+    if (links) {
+      const html = `
+        <div style="font-family:-apple-system,BlinkMacSystemFont,'Segoe UI',sans-serif;max-width:560px;margin:0 auto;color:#0a2126;">
+          <div style="background:#efe8e0;padding:24px;border-radius:16px;">
+            <div style="font-size:11px;letter-spacing:0.15em;text-transform:uppercase;color:#f85126;margin-bottom:8px;">UpSite</div>
+            <h1 style="font-size:20px;margin:0 0 12px;">Vos accès projets</h1>
+            <p style="font-size:14px;opacity:0.7;margin:0 0 16px;line-height:1.6;">Cliquez sur un projet ci-dessous pour accéder à votre espace. Ce lien est personnel, ne le transférez pas.</p>
+            <ul style="list-style:none;margin:0 0 16px;padding:0;">${links}</ul>
+            <p style="font-size:12px;opacity:0.5;margin:0;">— L'équipe UpSite</p>
+          </div>
+        </div>`;
+      try {
+        await sr.integrations.Core.SendEmail({
+          to: rawEmail,
+          subject: 'Vos accès UpSite',
+          body: html,
+          from_name: 'UpSite',
+        });
+      } catch (e) {
+        console.error('Access email failed:', e?.message);
       }
     }
 
-    return Response.json({
-      authorized: true,
-      is_registered_user: isRegisteredUser,
-      display_name: displayName,
-      projects: accessibleProjects.map((p) => ({
-        id: p.id,
-        name: p.name,
-        client_name: p.client_name,
-        access_token: p.access_token,
-        status: p.status,
-      })),
-    });
+    return Response.json({ authorized: true, email_sent: true });
   } catch (error) {
     return Response.json({ error: error.message }, { status: 500 });
   }

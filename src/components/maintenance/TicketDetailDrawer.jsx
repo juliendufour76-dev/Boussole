@@ -81,9 +81,7 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
       ticket_id: ticket.id,
       content,
       attachments,
-      author_name: identity?.name || identity?.email || 'Utilisateur',
-      author_email: identity?.email,
-      author_type: isAgency ? 'agency' : 'client',
+      access_token: isAgency ? undefined : site?.access_token,
     });
     setSending(false);
   };
@@ -92,9 +90,7 @@ export default function TicketDetailDrawer({ ticket, site, identity, isAgency, o
     const res = await base44.functions.invoke('updateTicketStatus', {
       ticket_id: ticket.id,
       patch,
-      actor_name: identity?.name || identity?.email,
-      actor_email: identity?.email,
-      actor_type: isAgency ? 'agency' : 'client',
+      access_token: isAgency ? undefined : site?.access_token,
     });
     if (res?.data?.ticket) {
       setLocalTicket(res.data.ticket);

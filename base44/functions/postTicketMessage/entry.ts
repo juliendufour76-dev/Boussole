@@ -1,17 +1,10 @@
 // Adds a message to a ticket and notifies the other party by email.
 // - Agency reply → notifies the requester (client).
 // - Client reply → notifies the assignee (or site owner) by email AND via Slack if configured.
+// Author identity is resolved server-side (verified session or site access_token);
+// client-supplied author fields are never trusted.
 import { createClientFromRequest } from 'npm:@base44/sdk@0.8.25';
-
-function buildTicketUrl(req, ticketId) {
-  try {
-    const origin = req.headers.get('origin') || req.headers.get('referer') || '';
-    const url = origin ? new URL(origin).origin : '';
-    return url ? `${url}/maintenance/ticket?id=${ticketId}` : `/maintenance/ticket?id=${ticketId}`;
-  } catch {
-    return `/maintenance/ticket?id=${ticketId}`;
-  }
-}
+import { resolveTicketCaller, buildOrigin } from '../../shared/maintenanceAuth.ts';
 
 function escape(s) {
   return String(s ?? '').replace(/[&<>]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;' })[c]);
@@ -24,9 +17,7 @@ Deno.serve(async (req) => {
     const {
       ticket_id,
       content,
-      author_name,
-      author_email,
-      author_type = 'agency',
+      access_token,
       attachments = [],
     } = await req.json();
 
@@ -36,7 +27,18 @@ Deno.serve(async (req) => {
 
     const ticket = await base44.asServiceRole.entities.Ticket.get(ticket_id);
     if (!ticket) return Response.json({ error: 'Ticket introuvable' }, { status: 404 });
-    const site = await base44.asServiceRole.entities.Site.get(ticket.site_id);
+
+    let caller;
+    try {
+      caller = await resolveTicketCaller(base44, { ticket, access_token });
+    } catch (e) {
+      return Response.json({ error: e.message }, { status: 403 });
+    }
+
+    const site = caller.site || (await base44.asServiceRole.entities.Site.get(ticket.site_id).catch(() => null));
+    const author_name = caller.author_name;
+    const author_email = caller.author_email;
+    const author_type = caller.author_type;
 
     const message = await base44.asServiceRole.entities.TicketMessage.create({
       ticket_id,
@@ -49,7 +51,7 @@ Deno.serve(async (req) => {
       attachments,
     });
 
-    const url = buildTicketUrl(req, ticket_id);
+    const url = `${buildOrigin(req)}/maintenance/ticket?id=${ticket_id}`;
     const subject = `[Ticket #${ticket.ticket_number || ''}] ${ticket.title}`;
 
     // Email the other party (best effort)

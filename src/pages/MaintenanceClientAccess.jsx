@@ -14,6 +14,7 @@ export default function MaintenanceClientAccess() {
   const [email, setEmail] = useState('');
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState(null);
+  const [sent, setSent] = useState(false);
 
   const submit = async (e) => {
     e.preventDefault();
@@ -32,11 +33,11 @@ export default function MaintenanceClientAccess() {
       return;
     }
     setMaintenanceClientIdentity({ email: cleaned, name: data.display_name });
-    if (data.sites.length === 1 && data.sites[0].access_token) {
-      navigate(`/maintenance/client?token=${encodeURIComponent(data.sites[0].access_token)}`);
-    } else {
-      navigate(`/maintenance/client?token=${encodeURIComponent(data.sites[0]?.access_token || '')}`);
+    if (data.email_sent) {
+      setSent(true);
+      return;
     }
+    setError({ type: 'not_found' });
   };
 
   return (
@@ -68,6 +69,20 @@ export default function MaintenanceClientAccess() {
           </p>
         </div>
 
+        {sent ? (
+          <div
+            className="rounded-2xl p-8 border shadow-sm text-center space-y-3"
+            style={{ background: '#fff', borderColor: 'rgba(10, 33, 38, 0.1)' }}
+          >
+            <Mail className="w-7 h-7 mx-auto" style={{ color: '#f85126' }} />
+            <div className="text-lg font-semibold" style={{ color: '#0a2126' }}>
+              Lien envoyé
+            </div>
+            <div className="text-sm leading-relaxed" style={{ color: '#0a2126', opacity: 0.7 }}>
+              Un lien d'accès à votre espace maintenance vient d'être envoyé à <strong>{email}</strong>.
+            </div>
+          </div>
+        ) : (
         <form
           onSubmit={submit}
           className="rounded-2xl p-8 border shadow-sm space-y-4"
@@ -127,6 +142,7 @@ export default function MaintenanceClientAccess() {
             )}
           </Button>
         </form>
+        )}
 
         <p className="text-center text-[11px] mt-6" style={{ color: '#0a2126', opacity: 0.45 }}>
           UpSite — Service maintenance
