@@ -57,18 +57,18 @@ export default function Tools() {
   }
 
   return (
-    <div className="min-h-screen bg-black flex items-center">
+    <div className="min-h-screen bg-black flex items-center relative">
+      <div className="absolute top-10 left-0 right-0 flex flex-col items-center px-6">
+        <img
+          src="https://media.base44.com/images/public/69ec6a4051a8e525c73474ab/5205bd2a0_pumpup_logo_orange-11.webp"
+          alt="Pump up"
+          className="h-16 w-auto object-contain mb-3"
+        />
+        <p className="text-white/70 text-sm tracking-tight text-center">
+          UpSite, une app de l'agence Pump up
+        </p>
+      </div>
       <div className="w-full max-w-5xl mx-auto px-6">
-        <div className="flex flex-col items-center mb-16">
-          <img
-            src="https://media.base44.com/images/public/69ec6a4051a8e525c73474ab/5205bd2a0_pumpup_logo_orange-11.webp"
-            alt="Pump up"
-            className="h-16 w-auto object-contain mb-3"
-          />
-          <p className="text-white/70 text-sm tracking-tight text-center">
-            UpSite, une app de l'agence Pump up
-          </p>
-        </div>
         <MenuVertical menuItems={tools} textColor="#ffffff" />
       </div>
     </div>
