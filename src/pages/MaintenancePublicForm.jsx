@@ -144,7 +144,7 @@ export default function MaintenancePublicForm() {
         >
           Soumettez votre demande à notre équipe technique via ce formulaire.
           <br />
-          Prise en charge sous <strong>48 heures ouvrées</strong>.
+          Prise en charge sous <strong>72 heures</strong>.
           <br />
           Si un délai supplémentaire est nécessaire pour résoudre le problème, nous vous contacterons par e-mail ou par téléphone.
         </div>
