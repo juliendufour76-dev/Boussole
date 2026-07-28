@@ -3,6 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useAuth } from '@/lib/AuthContext';
 import { MenuVertical } from '@/components/ui/menu-vertical';
 import { useToast } from '@/components/ui/use-toast';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 const PUBLIC_FORM_URL = 'https://pump-dev.base44.app/maintenance/nouveau-ticket';
 
@@ -58,6 +59,9 @@ export default function Tools() {
   return (
     <div className="min-h-screen bg-black flex items-center">
       <div className="w-full max-w-5xl mx-auto px-6">
+        <div className="flex justify-center mb-16">
+          <UpSiteLogo variant="full" size="lg" nameClassName="!text-white" />
+        </div>
         <MenuVertical menuItems={tools} textColor="#ffffff" />
       </div>
     </div>

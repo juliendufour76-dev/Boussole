@@ -1,8 +1,9 @@
 import React, { useEffect, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Compass, CheckCircle2, Wrench, Globe2 } from 'lucide-react';
+import { CheckCircle2, Wrench, Globe2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
+import UpSiteLogo from '@/components/UpSiteLogo';
 
 export default function MaintenancePublicForm() {
   const [success, setSuccess] = useState(null);
@@ -115,11 +116,8 @@ export default function MaintenancePublicForm() {
           ) : (
             // Header générique (fallback sans token)
             <>
-              <div
-                className="w-14 h-14 rounded-2xl flex items-center justify-center mb-4 shadow-sm"
-                style={{ background: '#0a2126' }}
-              >
-                <Compass className="w-7 h-7" style={{ color: '#f85126' }} />
+              <div className="mb-4">
+                <UpSiteLogo variant="full" size="lg" nameClassName="!text-[#0a2126]" />
               </div>
               <h1 className="text-3xl font-semibold tracking-tight" style={{ color: '#0a2126' }}>
                 Demande de maintenance
