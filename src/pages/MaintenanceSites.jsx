@@ -47,7 +47,7 @@ export default function MaintenanceSites() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [fetchingLogo, setFetchingLogo] = useState(false);
-  const [archivesOpen, setArchivesOpen] = useState(false);
+  const [archivesSite, setArchivesSite] = useState(null);
   const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
   const [linkCopied, setLinkCopied] = useState(false);
   const [search, setSearch] = useState('');
@@ -286,110 +286,34 @@ export default function MaintenanceSites() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredSites.map((site) => (
-                <button
+                <div
                   key={site.id}
                   onClick={() => openEdit(site)}
-                  className="text-left rounded-2xl bg-card/30 backdrop-blur-md border border-border/50 p-5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition group relative"
+                  className="text-left rounded-2xl bg-card/30 backdrop-blur-md border border-border/50 p-5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition group relative cursor-pointer"
                 >
-                  {/* Badge contrat en haut à droite */}
-                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                    {ticketCount(site.id) > 0 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
-                        {ticketCount(site.id)} ouvert{ticketCount(site.id) > 1 ? 's' : ''}
-                      </span>
-                    )}
-                    {site.under_contract ? (
-                      <span
-                        title="Sous contrat de maintenance"
-                        className="w-7 h-7 rounded-full flex items-center justify-center bg-green-100 text-green-700"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                      </span>
-                    ) : (
-                      <span
-                        title="Pas de contrat de maintenance"
-                        className="w-7 h-7 rounded-full flex items-center justify-center bg-amber-100 text-amber-700"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-start gap-3 mb-3 pr-16">
-                    {site.logo_url ? (
-                      <img
-                        src={site.logo_url}
-                        alt={site.name}
-                        className="w-10 h-10 rounded-lg object-contain bg-muted border border-border/40 shrink-0"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <Globe2 className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
-                        {site.cms || 'Site web'}
-                      </div>
-                      <h3 className="font-semibold text-foreground leading-tight truncate">
-                        {site.name}
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-[11px] text-muted-foreground">
-                    {site.url && (
-                      <div className="flex items-center gap-1">
-                        <ExternalLink className="w-3 h-3" />
-                        <span className="truncate">{site.url}</span>
-                      </div>
-                    )}
-                    {site.contract_description && (
-                      <div className="flex items-center gap-1">
-                        <Wrench className="w-3 h-3" />
-                        <span className="truncate">{site.contract_description}</span>
-                      </div>
-                    )}
-                    {site.agency_owner_name && (
-                      <div className="flex items-center gap-1">
-                        <Users className="w-3 h-3" />
-                        <span className="truncate">Réf. {site.agency_owner_name}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {site.gsc_sync_status === 'ok' && (
-                    <div className="mt-3 pt-3 border-t border-border/50 grid grid-cols-4 gap-2">
-                      <GscStat
-                        icon={MousePointerClick}
-                        label="Clics 28j"
-                        value={formatNumber(site.gsc_clicks_28d)}
-                      />
-                      <GscStat
-                        icon={Eye}
-                        label="Impr. 28j"
-                        value={formatNumber(site.gsc_impressions_28d)}
-                      />
-                      <GscStat
-                        icon={Percent}
-                        label="CTR moyen"
-                        value={site.gsc_ctr_28d != null ? `${site.gsc_ctr_28d}%` : '—'}
-                      />
-                      <GscStat
-                        icon={TrendingUp}
-                        label="Pos. moy."
-                        value={site.gsc_position_28d != null ? site.gsc_position_28d : '—'}
-                      />
-                    </div>
-                  )}
+...
                   {site.gsc_sync_status === 'no_access' && (
                     <div className="mt-3 pt-3 border-t border-border/50 text-[10px] text-muted-foreground flex items-center gap-1">
                       <AlertTriangle className="w-3 h-3" /> Pas d'accès GSC pour ce site
                     </div>
                   )}
-                </button>
+                  <div className="mt-3 pt-3 border-t border-border/50 flex items-center justify-between">
+                    <span className="text-[10px] uppercase tracking-wider text-muted-foreground">
+                      {tickets.filter((t) => t.site_id === site.id && t.status === 'validated').length} archivé(s)
+                    </span>
+                    <button
+                      type="button"
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        setArchivesSite(site);
+                      }}
+                      className="text-[11px] flex items-center gap-1 text-muted-foreground hover:text-primary transition"
+                    >
+                      <Archive className="w-3.5 h-3.5" />
+                      Voir les archives
+                    </button>
+                  </div>
+                </div>
               ))}
             </div>
           )}
@@ -439,7 +363,7 @@ export default function MaintenanceSites() {
                   <Button
                     variant="outline"
                     size="sm"
-                    onClick={() => setArchivesOpen(true)}
+                    onClick={() => setArchivesSite(editingSite)}
                     className="gap-2"
                   >
                     <Archive className="w-3.5 h-3.5" />
@@ -641,11 +565,11 @@ export default function MaintenanceSites() {
       </Dialog>
 
       <ArchivedTicketsDialog
-        open={archivesOpen}
-        onOpenChange={setArchivesOpen}
-        site={editingSite}
+        open={!!archivesSite}
+        onOpenChange={(o) => !o && setArchivesSite(null)}
+        site={archivesSite}
         onOpenTicket={(t) => {
-          setArchivesOpen(false);
+          setArchivesSite(null);
           setActiveArchivedTicket(t);
         }}
       />
