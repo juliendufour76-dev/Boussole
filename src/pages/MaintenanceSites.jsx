@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, Copy, Check, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
@@ -49,7 +49,6 @@ export default function MaintenanceSites() {
   const [fetchingLogo, setFetchingLogo] = useState(false);
   const [archivesOpen, setArchivesOpen] = useState(false);
   const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
-  const [linkCopied, setLinkCopied] = useState(false);
   const [search, setSearch] = useState('');
   const [contractFilter, setContractFilter] = useState('all'); // all | under | none
   const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
@@ -75,26 +74,6 @@ export default function MaintenanceSites() {
       title: 'Synchronisation GSC terminée',
       description: `${data.summary.ok} site(s) synchronisé(s) · ${data.summary.no_access} sans accès · ${data.summary.error} erreur(s)`,
     });
-  };
-
-  const copyTicketFormLink = async () => {
-    if (editing === 'new' || !editing) return;
-    let token = form.access_token;
-    // Génère un token à la volée si le site n'en a pas encore
-    if (!token) {
-      token = generateAccessToken();
-      const updated = await base44.entities.Site.update(editing, { access_token: token });
-      setForm((f) => ({ ...f, access_token: token }));
-      setSites((prev) => prev.map((s) => (s.id === editing ? updated : s)));
-    }
-    const url = `${window.location.origin}/maintenance/nouveau-ticket?site=${token}`;
-    await navigator.clipboard.writeText(url);
-    setLinkCopied(true);
-    toast({
-      title: 'Lien copié dans le presse-papiers',
-      description: url,
-    });
-    setTimeout(() => setLinkCopied(false), 2000);
   };
 
   const fetchLogo = async () => {
@@ -417,35 +396,15 @@ export default function MaintenanceSites() {
             </div>
             <div className="flex items-center gap-2 flex-wrap">
               {editingSite && (
-                <>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={copyTicketFormLink}
-                    className="gap-2"
-                  >
-                    {linkCopied ? (
-                      <>
-                        <Check className="w-3.5 h-3.5 text-green-600" />
-                        Copié
-                      </>
-                    ) : (
-                      <>
-                        <Copy className="w-3.5 h-3.5" />
-                        Lien du formulaire
-                      </>
-                    )}
-                  </Button>
-                  <Button
-                    variant="outline"
-                    size="sm"
-                    onClick={() => setArchivesOpen(true)}
-                    className="gap-2"
-                  >
-                    <Archive className="w-3.5 h-3.5" />
-                    Tickets archivés
-                  </Button>
-                </>
+                <Button
+                  variant="outline"
+                  size="sm"
+                  onClick={() => setArchivesOpen(true)}
+                  className="gap-2"
+                >
+                  <Archive className="w-3.5 h-3.5" />
+                  Tickets archivés
+                </Button>
               )}
               <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
                 Annuler
