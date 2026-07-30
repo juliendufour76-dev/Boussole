@@ -16,10 +16,11 @@ const NAV = [
 const EXTENSION_DOWNLOAD_URL =
   'https://base44.app/api/apps/69ec6a4051a8e525c73474ab/files/mp/public/69ec6a4051a8e525c73474ab/ecec768e6_upticket-extension.zip';
 
-export default function MaintenanceShell({ children }) {
+export default function MaintenanceShell({ children, wide = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const mainContainer = wide ? 'mx-auto px-6 py-8' : 'max-w-6xl mx-auto px-6 py-10';
 
   return (
     <div className="min-h-screen bg-background">
@@ -93,7 +94,7 @@ export default function MaintenanceShell({ children }) {
         </div>
       </header>
 
-      <main className="max-w-6xl mx-auto px-6 py-10">{children}</main>
+      <main className={mainContainer}>{children}</main>
     </div>
   );
 }
