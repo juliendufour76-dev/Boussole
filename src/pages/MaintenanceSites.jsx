@@ -12,6 +12,7 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
+import SitesDashboard from '@/components/maintenance/SitesDashboard';
 import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
@@ -35,6 +36,7 @@ const EMPTY = {
   agency_owner_slack_id: '',
   critical_plugins: '',
   notes: '',
+  contract_end_date: '',
 };
 
 export default function MaintenanceSites() {
@@ -206,6 +208,9 @@ export default function MaintenanceSites() {
               </Button>
             </div>
           </div>
+
+          {/* Dashboard KPI */}
+          <SitesDashboard sites={sites} />
 
           {/* Filtres */}
           {sites.length > 0 && (
@@ -548,6 +553,9 @@ export default function MaintenanceSites() {
             </div>
             <Field label="Date de la dernière intervention">
               <Input type="date" value={form.last_intervention_date || ''} onChange={(e) => setForm({ ...form, last_intervention_date: e.target.value })} />
+            </Field>
+            <Field label="Échéance du contrat (renouvellement)">
+              <Input type="date" value={form.contract_end_date || ''} onChange={(e) => setForm({ ...form, contract_end_date: e.target.value })} />
             </Field>
             <div className="grid grid-cols-1 md:grid-cols-3 gap-3">
               <Field label="Dev référent (nom)"><Input value={form.agency_owner_name} onChange={(e) => setForm({ ...form, agency_owner_name: e.target.value })} /></Field>

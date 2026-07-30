@@ -58,6 +58,11 @@
       "type": "string",
       "format": "date"
     },
+    "contract_end_date": {
+      "type": "string",
+      "format": "date",
+      "description": "Date de fin / \u00e9ch\u00e9ance du contrat de maintenance (utilis\u00e9 pour le KPI de renouvellement)"
+    },
     "cms": {
       "type": "string",
       "description": "WordPress, Shopify, Webflow\u2026"
