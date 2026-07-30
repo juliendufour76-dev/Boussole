@@ -8,18 +8,8 @@ import { Input } from '@/components/ui/input';
 import { Checkbox } from '@/components/ui/checkbox';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
-
-// Catalogue des plugins suivis sur le parc de sites maintenance.
-export const PLUGINS = [
-  { key: 'elementor_pro', label: 'Elementor Pro' },
-  { key: 'clean_talk', label: 'Clean Talk' },
-  { key: 'acf_pro', label: 'ACF Pro' },
-  { key: 'wp_all_import_pro', label: 'WP All Import Pro' },
-  { key: 'wp_all_export_pro', label: 'WP All Export Pro' },
-  { key: 'crocoblocks_suite', label: 'Crocoblocks Suite' },
-  { key: 'mailgun', label: 'Mailgun' },
-  { key: 'wp_umbrella', label: 'WP Umbrella' },
-];
+import PluginRenewalDatePicker from '@/components/maintenance/PluginRenewalDatePicker';
+import { PLUGINS } from '@/lib/maintenancePlugins';
 
 // Normalise le tableau plugins d'un site : une entrée par plugin connu (présence only).
 const normalizePresence = (site) => {
@@ -83,34 +73,24 @@ export default function MaintenancePlugins() {
   };
 
   // --- Date de renouvellement par plugin (globale, en-tête de colonne) ---
-  const setRenewal = (key, date) => {
+  const applyRenewal = async (key, dateStr) => {
     const map = renewalMap(settings);
-    map[key] = date;
+    map[key] = dateStr;
     const plugin_renewals = PLUGINS.map((p) => ({ key: p.key, renewal_date: map[p.key] || '' }));
     setSettings((prev) => ({ ...prev, plugin_renewals }));
-  };
-
-  const commitRenewal = async (key) => {
     setSavingPlugin(key);
     try {
-      const plugin_renewals = (settings.plugin_renewals || []).filter((r) =>
-        PLUGINS.some((p) => p.key === r.key)
-      );
-      // ensure all keys present
-      const map = renewalMap(settings);
-      const normalized = PLUGINS.map((p) => ({ key: p.key, renewal_date: map[p.key] || '' }));
       let saved;
       if (settings.id) {
-        saved = await base44.entities.MaintenanceSettings.update(settings.id, { plugin_renewals: normalized });
+        saved = await base44.entities.MaintenanceSettings.update(settings.id, { plugin_renewals });
       } else {
         saved = await base44.entities.MaintenanceSettings.create({
-          plugin_renewals: normalized,
+          plugin_renewals,
           public_form_enabled: true,
           next_ticket_number: 1,
         });
       }
       setSettings(saved);
-      toast({ title: 'Date de renouvellement enregistrée' });
     } catch (e) {
       toast({ title: 'Erreur', description: e?.message || 'Enregistrement impossible', variant: 'destructive' });
     } finally {
@@ -186,13 +166,13 @@ export default function MaintenancePlugins() {
                       )}
                     </div>
                     <div className="flex justify-center mt-1.5">
-                      <Input
-                        type="date"
+                      <PluginRenewalDatePicker
                         value={renewals[p.key] || ''}
-                        onChange={(e) => setRenewal(p.key, e.target.value)}
-                        onBlur={() => commitRenewal(p.key)}
-                        className="h-7 text-[10px] w-[124px] px-1.5"
-                        title={`Renouvellement ${p.label}`}
+                        onSelect={(d) => {
+                          const s = `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`;
+                          applyRenewal(p.key, s);
+                        }}
+                        onClear={() => applyRenewal(p.key, '')}
                       />
                     </div>
                   </th>

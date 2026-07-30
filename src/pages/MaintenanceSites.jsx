@@ -16,6 +16,7 @@ import SitesDashboard from '@/components/maintenance/SitesDashboard';
 import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
+import { presentPlugins } from '@/lib/maintenancePlugins';
 
 const EMPTY = {
   name: '',
@@ -506,6 +507,33 @@ export default function MaintenanceSites() {
             <Field label="Plugins critiques / notes techniques">
               <Textarea value={form.critical_plugins} onChange={(e) => setForm({ ...form, critical_plugins: e.target.value })} className="min-h-[60px]" />
             </Field>
+
+            <div>
+              <div className="text-xs font-medium text-muted-foreground mb-1.5">Plugins installés</div>
+              {(() => {
+                const list = presentPlugins({ plugins: form.plugins });
+                if (list.length === 0) {
+                  return (
+                    <p className="text-[11px] text-muted-foreground italic">
+                      Aucun plugin coché. Rendez-vous sur l'onglet <span className="font-medium">Plugins</span> pour les renseigner.
+                    </p>
+                  );
+                }
+                return (
+                  <div className="flex flex-wrap gap-1.5">
+                    {list.map((p) => (
+                      <span
+                        key={p.key}
+                        className="inline-flex items-center gap-1 px-2 py-1 rounded-full text-[11px] bg-primary/10 text-primary border border-primary/20"
+                      >
+                        <ShieldCheck className="w-3 h-3" />
+                        {p.label}
+                      </span>
+                    ))}
+                  </div>
+                );
+              })()}
+            </div>
 
             <div className="text-xs font-medium text-muted-foreground uppercase tracking-wider pt-2">
               Contrat & responsable
