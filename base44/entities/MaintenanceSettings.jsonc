@@ -31,6 +31,24 @@
     "next_ticket_number": {
       "type": "number",
       "default": 1
+    },
+    "plugin_renewals": {
+      "type": "array",
+      "description": "Dates de renouvellement des licences plugins (globales, agence). Affich\u00e9es dans l'en-t\u00eate de colonne de la grille Plugins.",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Identifiant du plugin (ex: elementor_pro)"
+          },
+          "renewal_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date de renouvellement de la licence"
+          }
+        }
+      }
     }
   },
   "required": [],

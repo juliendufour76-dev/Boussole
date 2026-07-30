@@ -21,17 +21,21 @@ export const PLUGINS = [
   { key: 'wp_umbrella', label: 'WP Umbrella' },
 ];
 
-// Normalise le tableau plugins d'un site : une entrée par plugin connu.
-const normalize = (site) => {
+// Normalise le tableau plugins d'un site : une entrée par plugin connu (présence only).
+const normalizePresence = (site) => {
   const arr = Array.isArray(site?.plugins) ? site.plugins : [];
-  return PLUGINS.map((p) => {
-    const found = arr.find((x) => x?.key === p.key);
-    return {
-      key: p.key,
-      present: !!found?.present,
-      renewal_date: found?.renewal_date || '',
-    };
-  });
+  return PLUGINS.map((p) => ({
+    key: p.key,
+    present: !!arr.find((x) => x?.key === p.key)?.present,
+  }));
+};
+
+// Map des dates de renouvellement par plugin (issues des réglages globaux).
+const renewalMap = (settings) => {
+  const arr = Array.isArray(settings?.plugin_renewals) ? settings.plugin_renewals : [];
+  const map = {};
+  arr.forEach((r) => { if (r?.key) map[r.key] = r.renewal_date || ''; });
+  return map;
 };
 
 export default function MaintenancePlugins() {
@@ -39,9 +43,11 @@ export default function MaintenancePlugins() {
   const navigate = useNavigate();
   const { toast } = useToast();
   const [sites, setSites] = useState([]);
+  const [settings, setSettings] = useState(null);
   const [loading, setLoading] = useState(true);
   const [search, setSearch] = useState('');
-  const [savingId, setSavingId] = useState(null);
+  const [savingSiteId, setSavingSiteId] = useState(null);
+  const [savingPlugin, setSavingPlugin] = useState(null);
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
@@ -49,43 +55,67 @@ export default function MaintenancePlugins() {
 
   useEffect(() => {
     if (!isAuthenticated) return;
-    base44.entities.Site.list('name', 500).then((s) => {
+    Promise.all([
+      base44.entities.Site.list('name', 500),
+      base44.entities.MaintenanceSettings.list(),
+    ]).then(([s, list]) => {
       setSites(s);
+      setSettings(list[0] || {});
       setLoading(false);
     });
   }, [isAuthenticated]);
 
-  const persist = async (site, plugins) => {
-    setSavingId(site.id);
+  // --- Présence plugin par site (coche / décoche) ---
+  const toggle = async (site, key) => {
+    const plugins = normalizePresence(site).map((p) =>
+      p.key === key ? { ...p, present: !p.present } : p
+    );
+    setSites((prev) => prev.map((s) => (s.id === site.id ? { ...s, plugins } : s)));
+    setSavingSiteId(site.id);
     try {
       const updated = await base44.entities.Site.update(site.id, { plugins });
       setSites((prev) => prev.map((s) => (s.id === site.id ? updated : s)));
     } catch (e) {
       toast({ title: 'Erreur', description: e?.message || 'Enregistrement impossible', variant: 'destructive' });
     } finally {
-      setSavingId(null);
+      setSavingSiteId(null);
     }
   };
 
-  const toggle = (site, key) => {
-    const plugins = normalize(site).map((p) =>
-      p.key === key ? { ...p, present: !p.present } : p
-    );
-    setSites((prev) => prev.map((s) => (s.id === site.id ? { ...s, plugins } : s)));
-    persist(site, plugins);
+  // --- Date de renouvellement par plugin (globale, en-tête de colonne) ---
+  const setRenewal = (key, date) => {
+    const map = renewalMap(settings);
+    map[key] = date;
+    const plugin_renewals = PLUGINS.map((p) => ({ key: p.key, renewal_date: map[p.key] || '' }));
+    setSettings((prev) => ({ ...prev, plugin_renewals }));
   };
 
-  const setRenewal = (site, key, date) => {
-    const plugins = normalize(site).map((p) =>
-      p.key === key ? { ...p, renewal_date: date } : p
-    );
-    setSites((prev) => prev.map((s) => (s.id === site.id ? { ...s, plugins } : s)));
-  };
-
-  // Persistance au blur (évite un update par frappe clavier sur le champ date).
-  const commitRenewal = (site) => {
-    const current = sites.find((s) => s.id === site.id);
-    if (current) persist(site, normalize(current));
+  const commitRenewal = async (key) => {
+    setSavingPlugin(key);
+    try {
+      const plugin_renewals = (settings.plugin_renewals || []).filter((r) =>
+        PLUGINS.some((p) => p.key === r.key)
+      );
+      // ensure all keys present
+      const map = renewalMap(settings);
+      const normalized = PLUGINS.map((p) => ({ key: p.key, renewal_date: map[p.key] || '' }));
+      let saved;
+      if (settings.id) {
+        saved = await base44.entities.MaintenanceSettings.update(settings.id, { plugin_renewals: normalized });
+      } else {
+        saved = await base44.entities.MaintenanceSettings.create({
+          plugin_renewals: normalized,
+          public_form_enabled: true,
+          next_ticket_number: 1,
+        });
+      }
+      setSettings(saved);
+      toast({ title: 'Date de renouvellement enregistrée' });
+    } catch (e) {
+      toast({ title: 'Erreur', description: e?.message || 'Enregistrement impossible', variant: 'destructive' });
+    } finally {
+      setSavingPlugin(null);
+    }
   };
 
   const filtered = sites.filter((s) => {
@@ -93,10 +123,11 @@ export default function MaintenancePlugins() {
     const q = search.toLowerCase();
     return (
       (s.name || '').toLowerCase().includes(q) ||
-      (s.client_name || '').toLowerCase().includes(q) ||
-      (s.url || '').toLowerCase().includes(q)
+      (s.client_name || '').toLowerCase().includes(q)
     );
   });
+
+  const renewals = renewalMap(settings);
 
   if (isLoadingAuth || loading) {
     return (
@@ -120,7 +151,7 @@ export default function MaintenancePlugins() {
               <Puzzle className="w-5 h-5 text-primary" /> Plugins
             </h1>
             <p className="text-sm text-muted-foreground mt-1">
-              Cochez les plugins présents sur chaque site et renseignez la date de renouvellement.
+              Cochez les plugins présents sur chaque site. La date de renouvellement (licence agence) se règle dans l'en-tête de chaque colonne.
             </p>
           </div>
           <div className="relative">
@@ -128,8 +159,8 @@ export default function MaintenancePlugins() {
             <Input
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              placeholder="Rechercher un site…"
-              className="pl-9 w-64"
+              placeholder="Rechercher par client ou site…"
+              className="pl-9 w-72"
             />
           </div>
         </div>
@@ -144,10 +175,25 @@ export default function MaintenancePlugins() {
                 {PLUGINS.map((p) => (
                   <th
                     key={p.key}
-                    className="px-2 py-3 text-center min-w-[128px] border-b border-border/60"
+                    className="px-2 py-2 text-center min-w-[140px] border-b border-border/60"
                   >
-                    <div className="text-[11px] font-medium leading-tight text-foreground">
-                      {p.label}
+                    <div className="flex items-center justify-center gap-1.5">
+                      <span className="text-[11px] font-medium leading-tight text-foreground">
+                        {p.label}
+                      </span>
+                      {savingPlugin === p.key && (
+                        <Loader2 className="w-3 h-3 animate-spin text-muted-foreground" />
+                      )}
+                    </div>
+                    <div className="flex justify-center mt-1.5">
+                      <Input
+                        type="date"
+                        value={renewals[p.key] || ''}
+                        onChange={(e) => setRenewal(p.key, e.target.value)}
+                        onBlur={() => commitRenewal(p.key)}
+                        className="h-7 text-[10px] w-[124px] px-1.5"
+                        title={`Renouvellement ${p.label}`}
+                      />
                     </div>
                   </th>
                 ))}
@@ -155,7 +201,7 @@ export default function MaintenancePlugins() {
             </thead>
             <tbody>
               {filtered.map((site) => {
-                const plugins = normalize(site);
+                const plugins = normalizePresence(site);
                 return (
                   <tr key={site.id} className="hover:bg-muted/20">
                     <td className="px-4 py-3 sticky left-0 bg-card z-10 border-b border-border/40">
@@ -165,31 +211,20 @@ export default function MaintenancePlugins() {
                             {site.name}
                           </div>
                           <div className="text-[11px] text-muted-foreground truncate max-w-[200px]">
-                            {site.client_name || site.url}
+                            {site.client_name}
                           </div>
                         </div>
-                        {savingId === site.id && (
+                        {savingSiteId === site.id && (
                           <Loader2 className="w-3.5 h-3.5 animate-spin text-muted-foreground shrink-0" />
                         )}
                       </div>
                     </td>
                     {plugins.map((p) => (
-                      <td key={p.key} className="px-2 py-3 text-center align-top border-b border-border/40">
-                        <div className="flex flex-col items-center gap-1.5">
-                          <Checkbox
-                            checked={p.present}
-                            onCheckedChange={() => toggle(site, p.key)}
-                          />
-                          {p.present && (
-                            <Input
-                              type="date"
-                              value={p.renewal_date || ''}
-                              onChange={(e) => setRenewal(site, p.key, e.target.value)}
-                              onBlur={() => commitRenewal(site)}
-                              className="h-7 text-[10px] w-[118px] px-1.5"
-                            />
-                          )}
-                        </div>
+                      <td key={p.key} className="px-2 py-3 text-center border-b border-border/40">
+                        <Checkbox
+                          checked={p.present}
+                          onCheckedChange={() => toggle(site, p.key)}
+                        />
                       </td>
                     ))}
                   </tr>
