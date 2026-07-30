@@ -83,6 +83,28 @@
       "type": "string",
       "description": "Plugins critiques \u00e0 conna\u00eetre"
     },
+    "plugins": {
+      "type": "array",
+      "description": "Plugins install\u00e9s sur le site (coche + date de renouvellement)",
+      "items": {
+        "type": "object",
+        "properties": {
+          "key": {
+            "type": "string",
+            "description": "Identifiant du plugin (ex: elementor_pro)"
+          },
+          "present": {
+            "type": "boolean",
+            "default": false
+          },
+          "renewal_date": {
+            "type": "string",
+            "format": "date",
+            "description": "Date de renouvellement de la licence plugin"
+          }
+        }
+      }
+    },
     "notes": {
       "type": "string",
       "description": "Notes libres"

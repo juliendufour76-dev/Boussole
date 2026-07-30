@@ -1,6 +1,6 @@
 import React from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
-import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid } from 'lucide-react';
+import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid, Puzzle } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import ThemeToggle from '@/components/ThemeToggle';
@@ -8,6 +8,7 @@ import ThemeToggle from '@/components/ThemeToggle';
 const NAV = [
   { to: '/maintenance', label: 'Tickets', icon: LayoutGrid, end: true },
   { to: '/maintenance/sites', label: 'Sites', icon: Globe2 },
+  { to: '/maintenance/plugins', label: 'Plugins', icon: Puzzle },
   { to: '/maintenance/settings', label: 'Réglages', icon: Settings },
 ];
 

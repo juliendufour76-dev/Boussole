@@ -16,6 +16,7 @@ import WebProjects from '@/pages/WebProjects';
 import ArchivedWebProjects from '@/pages/ArchivedWebProjects';
 import MaintenanceTickets from '@/pages/MaintenanceTickets';
 import MaintenanceSites from '@/pages/MaintenanceSites';
+import MaintenancePlugins from '@/pages/MaintenancePlugins';
 import MaintenanceSettings from '@/pages/MaintenanceSettings';
 import MaintenancePublicForm from '@/pages/MaintenancePublicForm';
 import MaintenanceClientAccess from '@/pages/MaintenanceClientAccess';
@@ -150,6 +151,14 @@ const AuthenticatedApp = () => {
         element={
           <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
             <MaintenanceSites />
+          </TeamRoute>
+        }
+      />
+      <Route
+        path="/maintenance/plugins"
+        element={
+          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
+            <MaintenancePlugins />
           </TeamRoute>
         }
       />
