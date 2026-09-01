@@ -1,12 +1,11 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Button } from '@/components/ui/button';
 import { Input } from '@/components/ui/input';
 import { Textarea } from '@/components/ui/textarea';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
-import { Paperclip, X, Loader2, Send, Camera, UserCog } from 'lucide-react';
+import { Paperclip, X, Loader2, Send, Camera } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { TICKET_TYPES, TICKET_PRIORITIES } from '@/lib/maintenance';
-import { useAuth } from '@/lib/AuthContext';
 
 const DEFAULT_ASSIGNEE_EMAIL = 'vincent.hebert@pumpup.fr';
 const DEFAULT_ASSIGNEE_NAME = 'Vincent Hébert';
@@ -19,9 +18,6 @@ export default function TicketSubmitForm({
   forceRequesterFields = false,
   onSubmitted,
 }) {
-  const { user } = useAuth() || {};
-  const isTechnician = user?.role === 'admin' || user?.role === 'developpeur';
-
   const [form, setForm] = useState({
     requester_name: defaultName,
     requester_email: defaultEmail,
@@ -33,30 +29,11 @@ export default function TicketSubmitForm({
     assignee_email: DEFAULT_ASSIGNEE_EMAIL,
     assignee_name: DEFAULT_ASSIGNEE_NAME,
   });
-  const [technicians, setTechnicians] = useState([]);
   const [files, setFiles] = useState([]);
   const [uploading, setUploading] = useState(false);
   const [accepted, setAccepted] = useState(!showRgpd);
   const [submitting, setSubmitting] = useState(false);
   const [error, setError] = useState(null);
-
-  // Charge la liste des techniciens (admins + développeurs) uniquement pour les rôles autorisés.
-  useEffect(() => {
-    if (!isTechnician) return;
-    (async () => {
-      try {
-        const res = await base44.functions.invoke('listAssignableUsers', {});
-        const users = res?.data?.users || [];
-        setTechnicians(users);
-        const match = users.find((u) => u.email === DEFAULT_ASSIGNEE_EMAIL);
-        if (match) {
-          setForm((f) => ({ ...f, assignee_email: match.email, assignee_name: match.full_name }));
-        }
-      } catch (err) {
-        console.error('listAssignableUsers failed:', err);
-      }
-    })();
-  }, [isTechnician]);
 
   const handleUpload = async (e) => {
     const list = Array.from(e.target.files || []);
@@ -205,40 +182,6 @@ export default function TicketSubmitForm({
           placeholder="Décrivez en détail le besoin ou le problème rencontré…"
         />
       </div>
-
-      {isTechnician && (
-        <div>
-          <label className="text-xs font-medium text-muted-foreground flex items-center gap-1.5">
-            <UserCog className="w-3.5 h-3.5" />
-            Technicien assigné
-          </label>
-          <Select
-            value={form.assignee_email}
-            onValueChange={(v) => {
-              const t = technicians.find((u) => u.email === v);
-              setForm({
-                ...form,
-                assignee_email: v,
-                assignee_name: t?.full_name || v,
-              });
-            }}
-          >
-            <SelectTrigger className="h-10 mt-1">
-              <SelectValue />
-            </SelectTrigger>
-            <SelectContent>
-              {technicians.length === 0 && (
-                <SelectItem value={DEFAULT_ASSIGNEE_EMAIL}>{DEFAULT_ASSIGNEE_NAME}</SelectItem>
-              )}
-              {technicians.map((u) => (
-                <SelectItem key={u.email} value={u.email}>
-                  {u.full_name}
-                </SelectItem>
-              ))}
-            </SelectContent>
-          </Select>
-        </div>
-      )}
 
       <div>
         <label className="text-xs font-medium text-muted-foreground">URL de la page concernée</label>
