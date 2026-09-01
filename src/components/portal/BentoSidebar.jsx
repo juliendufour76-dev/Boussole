@@ -89,9 +89,23 @@ export default function BentoSidebar({
   };
 
   const handleTileDelete = (tile) => {
-    if (tile.system) return;
     if (!confirm('Supprimer cette tuile ?')) return;
-    saveTiles(reindex(tiles.filter((t) => t.id !== tile.id)));
+    const raw = Array.isArray(project.custom_tiles) ? project.custom_tiles : [];
+    let next;
+    if (tile.system) {
+      // Mark the system tile as hidden so it is not re-seeded on next load.
+      const idx = raw.findIndex((t) => t.id === tile.id);
+      if (idx >= 0) {
+        next = raw.slice();
+        next[idx] = { ...next[idx], hidden: true };
+      } else {
+        // System tile not yet persisted (only seeded in memory) — store a hidden marker.
+        next = [...raw, { ...tile, hidden: true }];
+      }
+    } else {
+      next = raw.filter((t) => t.id !== tile.id);
+    }
+    saveTiles(reindex(next));
   };
 
   const handleTileResize = (tile) => {

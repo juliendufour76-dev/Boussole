@@ -42,7 +42,8 @@ export const SYSTEM_TILE_DEFS = {
 
 export const SYSTEM_TYPES = ['progress', 'key_dates', 'documents', 'resources'];
 
-// Ensures every system tile is present in the project's custom_tiles.
+// Ensures every system tile is present in the project's custom_tiles,
+// unless it has been explicitly hidden (deleted by the admin).
 // Returns a sorted, normalized list (system tiles seeded if missing).
 export function getOrderedTiles(project) {
   const existing = Array.isArray(project?.custom_tiles) ? project.custom_tiles : [];
@@ -51,7 +52,8 @@ export function getOrderedTiles(project) {
     if (t.system && t.type) byType.set(t.type, t);
   });
 
-  const result = [...existing];
+  // Hidden tiles are kept in storage (so they don't get re-seeded) but not displayed.
+  const result = existing.filter((t) => !t.hidden);
   Object.values(SYSTEM_TILE_DEFS).forEach((def) => {
     if (!byType.has(def.type)) {
       result.push({ ...def });

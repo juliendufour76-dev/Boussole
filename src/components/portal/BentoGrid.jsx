@@ -56,18 +56,16 @@ function TileWrapper({ tile, isAdmin, onEdit, onDelete, onResize, onClick, child
             >
               <Edit3 className="w-3 h-3" />
             </button>
-            {!tile.system && (
-              <button
-                onClick={(e) => {
-                  e.stopPropagation();
-                  onDelete();
-                }}
-                className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
-                title="Supprimer"
-              >
-                <Trash2 className="w-3 h-3" />
-              </button>
-            )}
+            <button
+              onClick={(e) => {
+                e.stopPropagation();
+                onDelete();
+              }}
+              className="p-1.5 rounded-full bg-background/95 border border-border hover:bg-destructive/10 text-muted-foreground hover:text-destructive"
+              title="Supprimer"
+            >
+              <Trash2 className="w-3 h-3" />
+            </button>
           </div>
         </>
       )}
