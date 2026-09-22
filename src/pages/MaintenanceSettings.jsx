@@ -43,6 +43,7 @@ export default function MaintenanceSettings() {
       slack_webhook_url: settings.slack_webhook_url || null,
       slack_channel_label: settings.slack_channel_label || null,
       slack_bot_channel_id: settings.slack_bot_channel_id || null,
+      slack_recette_channel_id: settings.slack_recette_channel_id || null,
       slack_bot_username: settings.slack_bot_username || null,
       slack_bot_icon_emoji: settings.slack_bot_icon_emoji || null,
     };
@@ -129,6 +130,18 @@ export default function MaintenanceSettings() {
             />
             <p className="text-[11px] text-muted-foreground mt-1">
               Récupérez l'ID en cliquant sur le canal dans Slack → en bas du panneau d'infos.
+            </p>
+          </div>
+          <div>
+            <label className="text-xs font-medium text-muted-foreground">ID du canal dédié au recettage</label>
+            <Input
+              value={settings?.slack_recette_channel_id || ''}
+              onChange={(e) => setSettings({ ...settings, slack_recette_channel_id: e.target.value })}
+              placeholder="C0123ABCDEF (si vide : canal des tickets)"
+              className="h-10 mt-1 font-mono text-xs"
+            />
+            <p className="text-[11px] text-muted-foreground mt-1">
+              Les points de recettage sont publiés dans ce canal ; s'il est vide, le canal des tickets est utilisé.
             </p>
           </div>
           <div className="grid grid-cols-1 md:grid-cols-2 gap-3">

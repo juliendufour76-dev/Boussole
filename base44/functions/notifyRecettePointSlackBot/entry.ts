@@ -36,7 +36,7 @@ export default async function (req) {
 
     const settingsList = await base44.asServiceRole.entities.MaintenanceSettings.list();
     const settings = settingsList[0];
-    const channel = settings?.slack_bot_channel_id;
+    const channel = settings?.slack_recette_channel_id || settings?.slack_bot_channel_id;
     if (!channel) {
       return Response.json({ skipped: true, reason: 'no_channel' });
     }
