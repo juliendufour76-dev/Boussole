@@ -1,0 +1,175 @@
+{
+  "name": "RecettePoint",
+  "type": "object",
+  "properties": {
+    "site_id": {
+      "type": "string",
+      "description": "ID du Site li\u00e9"
+    },
+    "title": {
+      "type": "string",
+      "description": "Intitul\u00e9 du point de recettage"
+    },
+    "description": {
+      "type": "string",
+      "description": "Description d\u00e9taill\u00e9e du point observ\u00e9"
+    },
+    "type": {
+      "type": "string",
+      "enum": [
+        "anomaly",
+        "remark",
+        "missing",
+        "ok"
+      ],
+      "default": "anomaly",
+      "description": "Anomalie (bug), remarque ergonomique, manque fonctionnel, ou point valid\u00e9 OK"
+    },
+    "priority": {
+      "type": "string",
+      "enum": [
+        "low",
+        "medium",
+        "high"
+      ],
+      "default": "medium"
+    },
+    "environment": {
+      "type": "string",
+      "enum": [
+        "preprod",
+        "production"
+      ],
+      "description": "Environnement test\u00e9"
+    },
+    "page_url": {
+      "type": "string",
+      "description": "URL de la page concern\u00e9e"
+    },
+    "browser": {
+      "type": "string",
+      "description": "Navigateur utilis\u00e9 (ex: Chrome 128)"
+    },
+    "device": {
+      "type": "string",
+      "description": "Appareil utilis\u00e9 (ex: macOS, iPhone 15)"
+    },
+    "attachments": {
+      "type": "array",
+      "description": "Captures d'\u00e9cran du point de recettage",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "url": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "status": {
+      "type": "string",
+      "enum": [
+        "todo",
+        "in_progress",
+        "fixed",
+        "validated"
+      ],
+      "default": "todo",
+      "description": "\u00c0 traiter / en cours / corrig\u00e9 / valid\u00e9"
+    },
+    "point_number": {
+      "type": "number",
+      "description": "Num\u00e9ro lisible (auto-incr\u00e9ment\u00e9 c\u00f4t\u00e9 cr\u00e9ation)"
+    },
+    "requester_name": {
+      "type": "string"
+    },
+    "requester_email": {
+      "type": "string"
+    },
+    "author_type": {
+      "type": "string",
+      "enum": [
+        "client",
+        "agency"
+      ],
+      "default": "client"
+    },
+    "assignee_email": {
+      "type": "string",
+      "description": "D\u00e9veloppeur assign\u00e9 (e-mail)"
+    },
+    "assignee_name": {
+      "type": "string",
+      "description": "D\u00e9veloppeur assign\u00e9 (nom)"
+    }
+  },
+  "required": [
+    "site_id",
+    "title"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "traffic_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "developpeur"
+          }
+        },
+        {
+          "data.requester_email": "{{user.email}}"
+        },
+        {
+          "data.assignee_email": "{{user.email}}"
+        }
+      ]
+    },
+    "update": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "developpeur"
+          }
+        }
+      ]
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}

@@ -32,6 +32,11 @@
       "type": "number",
       "default": 1
     },
+    "next_recette_number": {
+      "type": "number",
+      "default": 1,
+      "description": "Prochain num\u00e9ro de point de recettage (auto-incr\u00e9ment\u00e9)"
+    },
     "plugin_renewals": {
       "type": "array",
       "description": "Dates de renouvellement des licences plugins (globales, agence). Affich\u00e9es dans l'en-t\u00eate de colonne de la grille Plugins.",

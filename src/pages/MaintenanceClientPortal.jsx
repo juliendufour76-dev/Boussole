@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Compass, Wrench, Plus, ExternalLink, LogOut, Globe2 } from 'lucide-react';
+import { Compass, Wrench, Plus, ExternalLink, LogOut, Globe2, ClipboardCheck, Camera } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { Button } from '@/components/ui/button';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dialog';
@@ -11,6 +11,9 @@ import PriorityBadge from '@/components/maintenance/PriorityBadge';
 import TypeBadge from '@/components/maintenance/TypeBadge';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
+import RecettePointForm from '@/components/recettage/RecettePointForm';
+import RecettePointDetail from '@/components/recettage/RecettePointDetail';
+import { RecetteTypeBadge, RecetteStatusBadge } from '@/components/recettage/RecetteBadges';
 
 export default function MaintenanceClientPortal() {
   const navigate = useNavigate();
@@ -19,6 +22,10 @@ export default function MaintenanceClientPortal() {
   const [loading, setLoading] = useState(true);
   const [activeTicket, setActiveTicket] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [recettes, setRecettes] = useState([]);
+  const [recetteOpen, setRecetteOpen] = useState(false);
+  const [activeRecette, setActiveRecette] = useState(null);
+  const [siteToken, setSiteToken] = useState(null);
   const identity = getMaintenanceClientIdentity();
 
   useEffect(() => {
@@ -31,8 +38,11 @@ export default function MaintenanceClientPortal() {
       if (!sites.length) return navigate('/maintenance/acces');
       const s = sites[0];
       setSite(s);
+      setSiteToken(token);
       const t = await base44.entities.Ticket.filter({ site_id: s.id }, '-created_date', 200);
       setTickets(t);
+      const r = await base44.entities.RecettePoint.filter({ site_id: s.id }, '-created_date', 200);
+      setRecettes(r);
       setLoading(false);
 
       const ticketParam = params.get('ticket');
@@ -53,6 +63,26 @@ export default function MaintenanceClientPortal() {
         setTickets((prev) => prev.map((t) => (t.id === event.id ? event.data : t)));
       else if (event.type === 'delete')
         setTickets((prev) => prev.filter((t) => t.id !== event.id));
+    });
+    return unsub;
+  }, [site?.id]);
+
+  const refreshRecettes = async () => {
+    if (!site?.id) return;
+    const r = await base44.entities.RecettePoint.filter({ site_id: site.id }, '-created_date', 200);
+    setRecettes(r);
+  };
+
+  // Temps réel sur les points de recettage du site.
+  useEffect(() => {
+    if (!site?.id) return;
+    const unsub = base44.entities.RecettePoint.subscribe((event) => {
+      if (event.data?.site_id !== site.id) return;
+      if (event.type === 'create') setRecettes((prev) => [event.data, ...prev]);
+      else if (event.type === 'update')
+        setRecettes((prev) => prev.map((r) => (r.id === event.id ? event.data : r)));
+      else if (event.type === 'delete')
+        setRecettes((prev) => prev.filter((r) => (r.id !== event.id)));
     });
     return unsub;
   }, [site?.id]);
@@ -204,6 +234,62 @@ export default function MaintenanceClientPortal() {
               )}
             </div>
           )}
+
+          {/* Recettage */}
+          <div className="mt-12">
+            <div className="flex items-center justify-between gap-3 mb-4">
+              <div>
+                <h2 className="text-2xl font-semibold flex items-center gap-2" style={{ color: '#0a2126' }}>
+                  <ClipboardCheck className="w-5 h-5" /> Recettage
+                </h2>
+                <p className="text-xs mt-0.5" style={{ color: '#0a2126', opacity: 0.6 }}>
+                  Signalez les anomalies, remarques ou validations observées pendant la reprise de votre site.
+                </p>
+              </div>
+              <Button
+                onClick={() => setRecetteOpen(true)}
+                className="gap-2 rounded-xl border-0 shrink-0"
+                style={{ background: '#f85126', color: '#fff' }}
+              >
+                <Plus className="w-4 h-4" /> Signaler un point
+              </Button>
+            </div>
+
+            {recettes.length === 0 ? (
+              <div className="bg-white rounded-2xl p-8 text-center border border-border/40">
+                <ClipboardCheck className="w-7 h-7 mx-auto mb-2" style={{ color: '#0a2126', opacity: 0.4 }} />
+                <p className="text-sm" style={{ color: '#0a2126', opacity: 0.6 }}>
+                  Aucun point de recettage pour le moment.
+                </p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {recettes.map((r) => (
+                  <div
+                    key={r.id}
+                    onClick={() => setActiveRecette(r)}
+                    className="w-full text-left bg-white rounded-xl p-4 border border-border/40 hover:border-primary/40 transition cursor-pointer"
+                  >
+                    <div className="flex items-center gap-1.5 flex-wrap mb-1.5">
+                      <span className="text-[10px] font-mono" style={{ color: '#0a2126', opacity: 0.5 }}>
+                        #{r.point_number || '—'}
+                      </span>
+                      <RecetteStatusBadge status={r.status} />
+                      <RecetteTypeBadge type={r.type} />
+                      {r.attachments?.length > 0 && (
+                        <span className="inline-flex items-center gap-1 text-[10px] text-muted-foreground ml-auto">
+                          <Camera className="w-3 h-3" /> {r.attachments.length}
+                        </span>
+                      )}
+                    </div>
+                    <div className="font-medium text-sm leading-snug" style={{ color: '#0a2126' }}>
+                      {r.title}
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
         </motion.div>
       </main>
 
@@ -230,6 +316,35 @@ export default function MaintenanceClientPortal() {
           />
         </DialogContent>
       </Dialog>
+
+      <Dialog open={recetteOpen} onOpenChange={setRecetteOpen}>
+        <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
+          <DialogHeader>
+            <DialogTitle>Signaler un point de recettage</DialogTitle>
+          </DialogHeader>
+          <RecettePointForm
+            siteId={site.id}
+            accessToken={siteToken}
+            defaultEmail={identity?.email || site.client_email || ''}
+            defaultName={identity?.name || site.client_contact_name || ''}
+            onSubmitted={() => {
+              setRecetteOpen(false);
+              refreshRecettes();
+            }}
+          />
+        </DialogContent>
+      </Dialog>
+
+      <RecettePointDetail
+        point={activeRecette}
+        site={site}
+        isAgency={false}
+        onClose={() => setActiveRecette(null)}
+        onUpdated={(r) => {
+          setRecettes((prev) => prev.map((x) => (x.id === r.id ? r : x)));
+          setActiveRecette(r);
+        }}
+      />
     </div>
   );
 }
