@@ -19,11 +19,14 @@ export default function MaintenanceRecettePublicForm() {
       setLoadingSite(false);
       return;
     }
-    base44.entities.Site
-      .filter({ access_token: token })
-      .then((list) => {
-        if (list[0]) setSite(list[0]);
+    // Lecture via fonction serveur : un visiteur sans compte ne peut pas lire les sites.
+    base44.functions
+      .invoke('getSiteByPublicToken', { access_token: token })
+      .then((res) => {
+        const data = res.data || {};
+        if (data.found && data.site) setSite(data.site);
       })
+      .catch(() => {})
       .finally(() => setLoadingSite(false));
   }, []);
 
