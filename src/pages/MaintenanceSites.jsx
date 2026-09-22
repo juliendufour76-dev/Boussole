@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, History, Image as ImageIcon, Loader2, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, History, Image as ImageIcon, Loader2, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp, X, ClipboardCheck } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
@@ -38,6 +38,7 @@ const EMPTY = {
   critical_plugins: '',
   notes: '',
   contract_end_date: '',
+  assigned_recetteurs: [],
 };
 
 export default function MaintenanceSites() {
@@ -56,6 +57,21 @@ export default function MaintenanceSites() {
   const [contractFilter, setContractFilter] = useState('all'); // all | under | none
   const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
   const [syncingGsc, setSyncingGsc] = useState(false);
+  const [newRecetteur, setNewRecetteur] = useState('');
+
+  const addRecetteur = () => {
+    const email = newRecetteur.trim().toLowerCase();
+    if (email && !(form.assigned_recetteurs || []).includes(email)) {
+      setForm((f) => ({ ...f, assigned_recetteurs: [...(f.assigned_recetteurs || []), email] }));
+    }
+    setNewRecetteur('');
+  };
+  const removeRecetteur = (email) => {
+    setForm((f) => ({
+      ...f,
+      assigned_recetteurs: (f.assigned_recetteurs || []).filter((e) => e !== email),
+    }));
+  };
 
   const syncGsc = async () => {
     setSyncingGsc(true);
@@ -589,6 +605,50 @@ export default function MaintenanceSites() {
               <Field label="Dev référent (nom)"><Input value={form.agency_owner_name} onChange={(e) => setForm({ ...form, agency_owner_name: e.target.value })} /></Field>
               <Field label="Dev référent (e-mail)"><Input type="email" value={form.agency_owner_email} onChange={(e) => setForm({ ...form, agency_owner_email: e.target.value })} /></Field>
               <Field label="ID Slack du dev (pour @)"><Input value={form.agency_owner_slack_id} onChange={(e) => setForm({ ...form, agency_owner_slack_id: e.target.value })} placeholder="U01ABC…" /></Field>
+            </div>
+
+            <div>
+              <div className="text-xs font-medium text-muted-foreground mb-1.5 flex items-center gap-1.5">
+                <ClipboardCheck className="w-3.5 h-3.5" /> Recetteurs assignés
+                <span className="font-normal normal-case">— accès limité à l'onglet Recettage, sur ce site uniquement</span>
+              </div>
+              <div className="flex gap-2">
+                <Input
+                  type="email"
+                  value={newRecetteur}
+                  onChange={(e) => setNewRecetteur(e.target.value)}
+                  onKeyDown={(e) => {
+                    if (e.key === 'Enter') {
+                      e.preventDefault();
+                      addRecetteur();
+                    }
+                  }}
+                  placeholder="prenom.nom@pumpup.fr"
+                />
+                <Button type="button" variant="outline" onClick={addRecetteur} className="shrink-0">
+                  Ajouter
+                </Button>
+              </div>
+              {(form.assigned_recetteurs || []).length > 0 && (
+                <div className="flex flex-wrap gap-1.5 mt-2">
+                  {form.assigned_recetteurs.map((email) => (
+                    <span
+                      key={email}
+                      className="inline-flex items-center gap-1.5 px-2 py-1 rounded-full text-[11px] bg-muted border border-border/60"
+                    >
+                      {email}
+                      <button
+                        type="button"
+                        onClick={() => removeRecetteur(email)}
+                        className="text-muted-foreground hover:text-destructive"
+                        title="Retirer"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </span>
+                  ))}
+                </div>
+              )}
             </div>
 
             <Field label="Notes libres">

@@ -21,6 +21,9 @@ export default function MaintenanceShell({ children, wide = false }) {
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
+  const isRecetteur = user?.role === 'recetteur';
+  // Le rôle « recetteur » ne voit que l'onglet Recettage.
+  const navItems = isRecetteur ? NAV.filter((i) => i.to === '/maintenance/recettage') : NAV;
   const mainContainer = wide ? 'mx-auto px-6 py-8' : 'max-w-6xl mx-auto px-6 py-10';
 
   return (
@@ -42,14 +45,16 @@ export default function MaintenanceShell({ children, wide = false }) {
             </div>
           </div>
           <div className="flex items-center gap-2">
-            <Button
-              onClick={() => navigate('/tools')}
-              variant="ghost"
-              size="sm"
-              className="gap-2 rounded-full text-foreground"
-            >
-              <ArrowLeft className="w-3.5 h-3.5" /> Outils
-            </Button>
+            {!isRecetteur && (
+              <Button
+                onClick={() => navigate('/tools')}
+                variant="ghost"
+                size="sm"
+                className="gap-2 rounded-full text-foreground"
+              >
+                <ArrowLeft className="w-3.5 h-3.5" /> Outils
+              </Button>
+            )}
             <ThemeToggle />
             <Button
               onClick={() => logout()}
@@ -64,7 +69,7 @@ export default function MaintenanceShell({ children, wide = false }) {
 
         {/* Sous-barre de navigation */}
         <div className="max-w-6xl mx-auto px-6 pb-3 flex items-center gap-1">
-          {NAV.map((item) => {
+          {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.end
               ? location.pathname === item.to
@@ -83,15 +88,17 @@ export default function MaintenanceShell({ children, wide = false }) {
               </Link>
             );
           })}
-          <a
-            href={EXTENSION_DOWNLOAD_URL}
-            download
-            target="_blank"
-            rel="noopener noreferrer"
-            className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
-          >
-            <Chrome className="w-3.5 h-3.5" /> Extension Chrome
-          </a>
+          {!isRecetteur && (
+            <a
+              href={EXTENSION_DOWNLOAD_URL}
+              download
+              target="_blank"
+              rel="noopener noreferrer"
+              className="ml-auto flex items-center gap-2 px-3 py-1.5 rounded-full text-xs border border-dashed border-primary/40 text-primary hover:bg-primary/10 transition"
+            >
+              <Chrome className="w-3.5 h-3.5" /> Extension Chrome
+            </a>
+          )}
         </div>
       </header>
 

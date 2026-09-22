@@ -44,12 +44,15 @@ export default function RecettePointDetail({
     const user = assignableUsers.find((u) => u.email === assigneeEmail);
     setSaving(true);
     try {
-      const updated = await base44.entities.RecettePoint.update(point.id, {
+      // Vérification du rôle côté serveur (équipe ou recetteur assigné au site).
+      const res = await base44.functions.invoke('updateRecettePoint', {
+        point_id: point.id,
         status,
         assignee_email: assigneeEmail || '',
         assignee_name: user?.full_name || '',
       });
-      onUpdated?.(updated);
+      const updated = res?.data?.point;
+      if (updated) onUpdated?.(updated);
     } finally {
       setSaving(false);
     }

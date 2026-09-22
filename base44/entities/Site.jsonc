@@ -41,6 +41,13 @@
       "type": "string",
       "description": "ID Slack du dev r\u00e9f\u00e9rent (ex: U01ABC...) pour mention @"
     },
+    "assigned_recetteurs": {
+      "type": "array",
+      "description": "E-mails des utilisateurs \u00ab recetteur \u00bb assign\u00e9s \u00e0 ce site \u2014 ils n'ont acc\u00e8s qu'aux points de recettage de ce site",
+      "items": {
+        "type": "string"
+      }
+    },
     "contract_description": {
       "type": "string",
       "description": "Forfait, type de maintenance (ex: AS de Pic - 3h/mois)"

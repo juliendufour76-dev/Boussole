@@ -24,6 +24,8 @@ function formatDate(value) {
 
 export default function MaintenanceRecettage() {
   const { user } = useAuth();
+  // Rôle « recetteur » : périmètre limité aux sites assignés (via fonction serveur).
+  const isRecetteur = user?.role === 'recetteur';
   const [sites, setSites] = useState([]);
   const [points, setPoints] = useState([]);
   const [loading, setLoading] = useState(true);
@@ -36,22 +38,36 @@ export default function MaintenanceRecettage() {
   const [assignableUsers, setAssignableUsers] = useState([]);
 
   useEffect(() => {
-    Promise.all([
-      base44.entities.Site.list('-updated_date', 200),
-      base44.entities.RecettePoint.list('-created_date', 500),
-    ]).then(([s, p]) => {
-      setSites(s);
-      setPoints(p);
-      setLoading(false);
-    });
+    if (isRecetteur) {
+      // Recetteur : sites assignés + leurs points uniquement (filtrage serveur).
+      base44.functions
+        .invoke('listRecetteurData', {})
+        .then((res) => {
+          setSites(res?.data?.sites || []);
+          setPoints(res?.data?.points || []);
+        })
+        .catch(() => {})
+        .finally(() => setLoading(false));
+    } else {
+      Promise.all([
+        base44.entities.Site.list('-updated_date', 200),
+        base44.entities.RecettePoint.list('-created_date', 500),
+      ]).then(([s, p]) => {
+        setSites(s);
+        setPoints(p);
+        setLoading(false);
+      });
+    }
     base44.functions
       .invoke('listAssignableUsers', {})
       .then((res) => setAssignableUsers(res?.data?.users || []))
       .catch(() => {});
-  }, []);
+  }, [isRecetteur]);
 
   // Temps réel : création / modification / suppression de points.
   useEffect(() => {
+    // Le recetteur n'a pas de lecture directe des points (RLS) — pas d'abonnement temps réel.
+    if (isRecetteur) return;
     const unsub = base44.entities.RecettePoint.subscribe((event) => {
       if (event.type === 'create') setPoints((prev) => [event.data, ...prev]);
       else if (event.type === 'update')
@@ -60,7 +76,7 @@ export default function MaintenanceRecettage() {
         setPoints((prev) => prev.filter((p) => p.id !== event.id));
     });
     return unsub;
-  }, []);
+  }, [isRecetteur]);
 
   // Ouvre directement un point via ?point=<id> (liens Slack).
   useEffect(() => {
@@ -122,9 +138,11 @@ export default function MaintenanceRecettage() {
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <Button variant="outline" onClick={() => setShareOpen(true)} className="gap-2 rounded-full">
-                <Share2 className="w-4 h-4" /> Partager le formulaire
-              </Button>
+              {!isRecetteur && (
+                <Button variant="outline" onClick={() => setShareOpen(true)} className="gap-2 rounded-full">
+                  <Share2 className="w-4 h-4" /> Partager le formulaire
+                </Button>
+              )}
               <Button onClick={() => setCreateOpen(true)} className="gap-2 rounded-full">
                 <Plus className="w-4 h-4" /> Nouveau point
               </Button>

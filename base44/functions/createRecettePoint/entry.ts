@@ -69,7 +69,17 @@ export default async function (req) {
       if (!me) return Response.json({ error: 'Authentification requise' }, { status: 401 });
       const role = String(me.role || '').toLowerCase();
       if (!AGENCY_ROLES.includes(role)) {
-        return Response.json({ error: 'Rôle insuffisant pour cette action' }, { status: 403 });
+        // Rôle « recetteur » : uniquement sur les sites qui lui sont assignés.
+        if (role !== 'recetteur') {
+          return Response.json({ error: 'Rôle insuffisant pour cette action' }, { status: 403 });
+        }
+        const assigned = Array.isArray(site.assigned_recetteurs) &&
+          site.assigned_recetteurs.some(
+            (e) => String(e).trim().toLowerCase() === String(me.email).toLowerCase()
+          );
+        if (!assigned) {
+          return Response.json({ error: 'Site non assigné à ce recetteur' }, { status: 403 });
+        }
       }
       authorType = 'agency';
       requesterName = requester_name || me.full_name || me.email;

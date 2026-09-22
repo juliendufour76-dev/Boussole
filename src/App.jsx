@@ -33,6 +33,8 @@ const PUBLIC_PATHS = SHARED_PUBLIC_PATHS;
 const PROJECT_TEAM_ROLES = ['developpeur', 'manager', 'traffic_manager'];
 // Rôles équipe ayant accès au module Maintenance
 const MAINTENANCE_TEAM_ROLES = ['developpeur', 'manager'];
+// Rôle « recetteur » : accès limité à l'onglet Recettage (sites assignés uniquement)
+const RECETTE_ROLES = ['developpeur', 'manager', 'recetteur'];
 
 /**
  * Wrapper qui protège les pages internes (équipe).
@@ -152,7 +154,7 @@ const AuthenticatedApp = () => {
       <Route
         path="/maintenance/recettage"
         element={
-          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
+          <TeamRoute allow={RECETTE_ROLES}>
             <MaintenanceRecettage />
           </TeamRoute>
         }
