@@ -14,6 +14,7 @@ export const RECETTE_STATUSES = [
 ];
 
 export const RECETTE_ENVIRONMENTS = [
+  { value: 'recettage', label: 'Recettage' },
   { value: 'preprod', label: 'Préproduction' },
   { value: 'production', label: 'Production' },
 ];
@@ -29,4 +30,27 @@ export function recetteStatusMeta(value) {
 export function recetteEnvironmentLabel(value) {
   const env = RECETTE_ENVIRONMENTS.find((e) => e.value === value);
   return env ? env.label : value || '';
+}
+
+// Détection automatique du navigateur et de l'appareil (l'utilisateur n'a rien à remplir).
+export function detectBrowser() {
+  const ua = navigator.userAgent;
+  const version = (re) => ua.match(re)?.[1] || '';
+  if (/Edg\//.test(ua)) return `Edge ${version(/Edg\/([\d.]+)/)}`;
+  if (/OPR\//.test(ua)) return `Opera ${version(/OPR\/([\d.]+)/)}`;
+  if (/Chrome\//.test(ua)) return `Chrome ${version(/Chrome\/([\d.]+)/)}`;
+  if (/Firefox\//.test(ua)) return `Firefox ${version(/Firefox\/([\d.]+)/)}`;
+  if (/Safari\//.test(ua)) return `Safari ${version(/Version\/([\d.]+)/)}`;
+  return 'Navigateur inconnu';
+}
+
+export function detectDevice() {
+  const ua = navigator.userAgent;
+  if (/iPhone/.test(ua)) return 'iPhone';
+  if (/iPad/.test(ua)) return 'iPad';
+  if (/Android/.test(ua)) return 'Android';
+  if (/Windows/.test(ua)) return 'Windows';
+  if (/Mac OS X/.test(ua)) return 'Mac';
+  if (/Linux/.test(ua)) return 'Linux';
+  return 'Appareil inconnu';
 }

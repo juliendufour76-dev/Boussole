@@ -1,6 +1,6 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { motion } from 'framer-motion';
-import { Plus, Search, ClipboardCheck, Camera } from 'lucide-react';
+import { Plus, Search, ClipboardCheck, Camera, Share2 } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -12,6 +12,7 @@ import RecettePointForm from '@/components/recettage/RecettePointForm';
 import RecettePointDetail from '@/components/recettage/RecettePointDetail';
 import { RecetteTypeBadge, RecetteStatusBadge } from '@/components/recettage/RecetteBadges';
 import ScreenshotsView from '@/components/recettage/ScreenshotsView';
+import ShareRecetteFormDialog from '@/components/recettage/ShareRecetteFormDialog';
 import { RECETTE_STATUSES, recetteEnvironmentLabel } from '@/lib/recettage';
 
 function formatDate(value) {
@@ -30,6 +31,7 @@ export default function MaintenanceRecettage() {
   const [siteFilter, setSiteFilter] = useState('all');
   const [statusFilter, setStatusFilter] = useState('all');
   const [createOpen, setCreateOpen] = useState(false);
+  const [shareOpen, setShareOpen] = useState(false);
   const [activePoint, setActivePoint] = useState(null);
   const [assignableUsers, setAssignableUsers] = useState([]);
 
@@ -119,9 +121,14 @@ export default function MaintenanceRecettage() {
                 traiter · {countByStatus('validated')} validé{countByStatus('validated') > 1 ? 's' : ''}
               </p>
             </div>
-            <Button onClick={() => setCreateOpen(true)} className="gap-2 rounded-full">
-              <Plus className="w-4 h-4" /> Nouveau point
-            </Button>
+            <div className="flex items-center gap-2">
+              <Button variant="outline" onClick={() => setShareOpen(true)} className="gap-2 rounded-full">
+                <Share2 className="w-4 h-4" /> Partager le formulaire
+              </Button>
+              <Button onClick={() => setCreateOpen(true)} className="gap-2 rounded-full">
+                <Plus className="w-4 h-4" /> Nouveau point
+              </Button>
+            </div>
           </div>
 
           {/* Filtres */}
@@ -247,6 +254,8 @@ export default function MaintenanceRecettage() {
           />
         </DialogContent>
       </Dialog>
+
+      <ShareRecetteFormDialog open={shareOpen} onOpenChange={setShareOpen} sites={sites} />
 
       <RecettePointDetail
         point={activePoint}

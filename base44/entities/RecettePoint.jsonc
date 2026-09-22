@@ -37,9 +37,11 @@
     "environment": {
       "type": "string",
       "enum": [
+        "recettage",
         "preprod",
         "production"
       ],
+      "default": "recettage",
       "description": "Environnement test\u00e9"
     },
     "page_url": {
@@ -48,11 +50,11 @@
     },
     "browser": {
       "type": "string",
-      "description": "Navigateur utilis\u00e9 (ex: Chrome 128)"
+      "description": "Navigateur utilis\u00e9 (ex: Chrome 128) \u2014 d\u00e9tect\u00e9 automatiquement"
     },
     "device": {
       "type": "string",
-      "description": "Appareil utilis\u00e9 (ex: macOS, iPhone 15)"
+      "description": "Appareil utilis\u00e9 (ex: macOS, iPhone 15) \u2014 d\u00e9tect\u00e9 automatiquement"
     },
     "attachments": {
       "type": "array",

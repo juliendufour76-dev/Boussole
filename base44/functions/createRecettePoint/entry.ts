@@ -31,7 +31,7 @@ export default async function (req) {
       description,
       type = 'anomaly',
       priority = 'medium',
-      environment,
+      environment = 'recettage',
       page_url,
       browser,
       device,

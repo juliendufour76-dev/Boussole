@@ -9,6 +9,7 @@ export const PUBLIC_PATHS = new Set([
   '/maintenance/acces',
   '/maintenance/client',
   '/maintenance/nouveau-ticket',
+  '/maintenance/nouveau-recettage',
   '/maintenance/ticket',
 ]);
 

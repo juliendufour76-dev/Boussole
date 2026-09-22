@@ -20,6 +20,7 @@ import MaintenanceSites from '@/pages/MaintenanceSites';
 import MaintenancePlugins from '@/pages/MaintenancePlugins';
 import MaintenanceSettings from '@/pages/MaintenanceSettings';
 import MaintenancePublicForm from '@/pages/MaintenancePublicForm';
+import MaintenanceRecettePublicForm from '@/pages/MaintenanceRecettePublicForm';
 import MaintenanceClientAccess from '@/pages/MaintenanceClientAccess';
 import MaintenanceClientPortal from '@/pages/MaintenanceClientPortal';
 import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
@@ -110,6 +111,7 @@ const AuthenticatedApp = () => {
       <Route path="/maintenance/acces" element={<MaintenanceClientAccess />} />
       <Route path="/maintenance/client" element={<MaintenanceClientPortal />} />
       <Route path="/maintenance/nouveau-ticket" element={<MaintenancePublicForm />} />
+      <Route path="/maintenance/nouveau-recettage" element={<MaintenanceRecettePublicForm />} />
       <Route path="/maintenance/ticket" element={<MaintenanceTicketLink />} />
 
       {/* Team routes — admin (full) + manager/traffic_manager/developpeur selon le module */}

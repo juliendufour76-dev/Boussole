@@ -6,7 +6,8 @@ import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@
 import { Paperclip, Loader2, Send, Camera, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { TICKET_PRIORITIES } from '@/lib/maintenance';
-import { RECETTE_TYPES, RECETTE_ENVIRONMENTS } from '@/lib/recettage';
+import { RECETTE_TYPES, RECETTE_ENVIRONMENTS, detectBrowser, detectDevice } from '@/lib/recettage';
+import { MonitorSmartphone } from 'lucide-react';
 
 // Formulaire de point de recettage — équipe (isAgency : choix du site et du dev assigné)
 // ou client portail (siteId + accessToken).
@@ -25,7 +26,7 @@ export default function RecettePointForm({
     description: '',
     type: 'anomaly',
     priority: 'medium',
-    environment: 'preprod',
+    environment: 'recettage',
     page_url: '',
     browser: '',
     device: '',
@@ -47,6 +48,15 @@ export default function RecettePointForm({
       .then((res) => setAssignableUsers(res?.data?.users || []))
       .catch(() => {});
   }, [isAgency]);
+
+  // Navigateur & appareil détectés automatiquement — l'utilisateur n'a rien à remplir.
+  useEffect(() => {
+    setForm((f) => ({
+      ...f,
+      browser: f.browser || detectBrowser(),
+      device: f.device || detectDevice(),
+    }));
+  }, []);
 
   const handleUpload = async (e) => {
     const list = Array.from(e.target.files || []);
@@ -88,7 +98,7 @@ export default function RecettePointForm({
       });
       const data = res?.data || {};
       if (data.success) {
-        setForm((f) => ({ ...f, title: '', description: '', page_url: '', browser: '', device: '' }));
+        setForm((f) => ({ ...f, title: '', description: '', page_url: '' }));
         setFiles([]);
         onSubmitted?.(data);
       } else {
@@ -212,24 +222,18 @@ export default function RecettePointForm({
         />
       </div>
 
-      <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
-        <div>
-          <label className="text-xs font-medium text-muted-foreground">Navigateur</label>
-          <Input
-            value={form.browser}
-            onChange={(e) => setForm({ ...form, browser: e.target.value })}
-            className="h-10 mt-1"
-            placeholder="Ex: Chrome 128"
-          />
-        </div>
-        <div>
-          <label className="text-xs font-medium text-muted-foreground">Appareil</label>
-          <Input
-            value={form.device}
-            onChange={(e) => setForm({ ...form, device: e.target.value })}
-            className="h-10 mt-1"
-            placeholder="Ex: MacBook Pro, iPhone 15…"
-          />
+      <div>
+        <label className="text-xs font-medium text-muted-foreground">
+          Navigateur &amp; appareil{' '}
+          <span className="font-normal text-primary">
+            — détectés automatiquement, vous n'avez rien à remplir
+          </span>
+        </label>
+        <div className="h-10 mt-1 flex items-center gap-2 px-3 rounded-md border border-input bg-muted text-xs text-muted-foreground">
+          <MonitorSmartphone className="w-3.5 h-3.5 shrink-0" />
+          <span className="truncate">
+            {form.browser || '…'} · {form.device || '…'}
+          </span>
         </div>
       </div>
 

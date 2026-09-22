@@ -11,7 +11,7 @@ const TYPE_LABELS = {
 };
 const PRIORITY_LABELS = { low: 'Faible', medium: 'Moyenne', high: 'Élevée' };
 const PRIORITY_EMOJI = { low: '🟢', medium: '🟡', high: '🔴' };
-const ENV_LABELS = { preprod: 'Préproduction', production: 'Production' };
+const ENV_LABELS = { recettage: 'Recettage', preprod: 'Préproduction', production: 'Production' };
 
 export default async function (req) {
   try {
