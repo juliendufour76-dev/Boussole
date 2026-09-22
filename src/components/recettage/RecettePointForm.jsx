@@ -7,6 +7,7 @@ import { Paperclip, Loader2, Send, Camera, X } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { TICKET_PRIORITIES } from '@/lib/maintenance';
 import { RECETTE_TYPES, RECETTE_ENVIRONMENTS, detectBrowser, detectDevice } from '@/lib/recettage';
+import CaptureScreenButton from '@/components/recettage/CaptureScreenButton';
 import { MonitorSmartphone } from 'lucide-react';
 
 // Formulaire de point de recettage — équipe (isAgency : choix du site et du dev assigné)
@@ -58,9 +59,7 @@ export default function RecettePointForm({
     }));
   }, []);
 
-  const handleUpload = async (e) => {
-    const list = Array.from(e.target.files || []);
-    if (!list.length) return;
+  const uploadFiles = async (list) => {
     setUploading(true);
     try {
       const uploaded = [];
@@ -74,8 +73,18 @@ export default function RecettePointForm({
       setError("L'envoi d'une capture a échoué. Veuillez réessayer.");
     } finally {
       setUploading(false);
-      e.target.value = '';
     }
+  };
+
+  const handleUpload = async (e) => {
+    const list = Array.from(e.target.files || []);
+    e.target.value = '';
+    if (!list.length) return;
+    await uploadFiles(list);
+  };
+
+  const handleScreenCapture = async (file) => {
+    await uploadFiles([file]);
   };
 
   const submit = async (e) => {
@@ -276,6 +285,7 @@ export default function RecettePointForm({
             )}
             Ajouter
           </label>
+          <CaptureScreenButton onCapture={handleScreenCapture} disabled={uploading} />
           <a
             href="https://www.awesomescreenshot.com/"
             target="_blank"
