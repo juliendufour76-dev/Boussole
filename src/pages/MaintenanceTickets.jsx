@@ -1,7 +1,7 @@
 import React, { useEffect, useMemo, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Search, LayoutGrid, ListFilter } from 'lucide-react';
+import { Plus, Search, LayoutGrid, ListFilter, History } from 'lucide-react';
 import { base44 } from '@/api/base44Client';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
@@ -13,6 +13,7 @@ import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import TicketKanban from '@/components/maintenance/TicketKanban.jsx';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
+import TicketsHistory from '@/components/maintenance/TicketsHistory';
 
 export default function MaintenanceTickets() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
@@ -25,6 +26,7 @@ export default function MaintenanceTickets() {
   const [siteFilter, setSiteFilter] = useState('all');
   const [activeTicket, setActiveTicket] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
+  const [view, setView] = useState('kanban'); // kanban | history
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
@@ -122,40 +124,70 @@ export default function MaintenanceTickets() {
                 Tickets
               </h1>
               <p className="mt-2 text-sm text-muted-foreground">
-                {filtered.length} ticket{filtered.length > 1 ? 's' : ''} · vue Kanban
+                {view === 'kanban'
+                  ? `${filtered.length} ticket${filtered.length > 1 ? 's' : ''} · vue Kanban`
+                  : `${tickets.length} ticket${tickets.length > 1 ? 's' : ''} · historique complet`}
               </p>
             </div>
             <div className="flex items-center gap-2">
-              <div className="relative">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Rechercher…"
-                  className="pl-9 h-10 w-64 rounded-xl border-0 bg-card"
-                />
+              {view === 'kanban' && (
+                <>
+                  <div className="relative">
+                    <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
+                    <Input
+                      value={search}
+                      onChange={(e) => setSearch(e.target.value)}
+                      placeholder="Rechercher…"
+                      className="pl-9 h-10 w-64 rounded-xl border-0 bg-card"
+                    />
+                  </div>
+                  <Select value={siteFilter} onValueChange={setSiteFilter}>
+                    <SelectTrigger className="h-10 w-48">
+                      <ListFilter className="w-3.5 h-3.5 mr-1" />
+                      <SelectValue placeholder="Tous les sites" />
+                    </SelectTrigger>
+                    <SelectContent>
+                      <SelectItem value="all">Tous les sites</SelectItem>
+                      {sites.map((s) => (
+                        <SelectItem key={s.id} value={s.id}>
+                          {s.name}
+                        </SelectItem>
+                      ))}
+                    </SelectContent>
+                  </Select>
+                </>
+              )}
+              <div className="flex items-center rounded-full border border-border bg-card p-1">
+                <button
+                  onClick={() => setView('kanban')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                    view === 'kanban'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <LayoutGrid className="w-3.5 h-3.5" /> Kanban
+                </button>
+                <button
+                  onClick={() => setView('history')}
+                  className={`flex items-center gap-1.5 px-3 py-1.5 rounded-full text-xs font-medium transition ${
+                    view === 'history'
+                      ? 'bg-primary text-primary-foreground'
+                      : 'text-muted-foreground hover:text-foreground'
+                  }`}
+                >
+                  <History className="w-3.5 h-3.5" /> Historique
+                </button>
               </div>
-              <Select value={siteFilter} onValueChange={setSiteFilter}>
-                <SelectTrigger className="h-10 w-48">
-                  <ListFilter className="w-3.5 h-3.5 mr-1" />
-                  <SelectValue placeholder="Tous les sites" />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les sites</SelectItem>
-                  {sites.map((s) => (
-                    <SelectItem key={s.id} value={s.id}>
-                      {s.name}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
               <Button onClick={() => setCreateOpen(true)} className="gap-2 rounded-full">
                 <Plus className="w-4 h-4" /> Nouveau ticket
               </Button>
             </div>
           </div>
 
-          {tickets.length === 0 ? (
+          {view === 'history' ? (
+            <TicketsHistory tickets={tickets} sites={sites} onOpenTicket={setActiveTicket} />
+          ) : tickets.length === 0 ? (
             <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
               <LayoutGrid className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
               <h3 className="text-xl font-semibold mb-2 text-foreground">Aucun ticket</h3>
