@@ -57,7 +57,7 @@ export default function ShareRecetteFormDialog({ open, onOpenChange, sites = [] 
             Aucun site n'a de lien client actif. Générez d'abord un lien dans l'annuaire des sites.
           </p>
         ) : (
-          <div className="space-y-3">
+          <div className="flex flex-col gap-4">
             <Select value={siteId} onValueChange={(v) => { setSiteId(v); setCopied(false); }}>
               <SelectTrigger>
                 <SelectValue placeholder="Choisir un site à mettre en recettage" />
@@ -72,7 +72,7 @@ export default function ShareRecetteFormDialog({ open, onOpenChange, sites = [] 
             </Select>
 
             {site && (
-              <div className="flex items-center gap-3 rounded-xl border border-border/60 p-3">
+              <div className="flex items-center gap-3 rounded-xl border border-border/60 p-3 mt-1 bg-card">
                 <div className="min-w-0 flex-1">
                   <div className="text-[11px] text-muted-foreground flex items-center gap-1 truncate">
                     <Link2 className="w-3 h-3 shrink-0" />
