@@ -10,6 +10,7 @@ import UpSiteLogo from '@/components/UpSiteLogo';
 export default function MaintenanceRecettePublicForm() {
   const [success, setSuccess] = useState(null);
   const [site, setSite] = useState(null);
+  const [accessToken, setAccessToken] = useState(null);
   const [loadingSite, setLoadingSite] = useState(true);
 
   useEffect(() => {
@@ -19,6 +20,7 @@ export default function MaintenanceRecettePublicForm() {
       setLoadingSite(false);
       return;
     }
+    setAccessToken(token);
     // Lecture via fonction serveur : un visiteur sans compte ne peut pas lire les sites.
     base44.functions
       .invoke('getSiteByPublicToken', { access_token: token })
@@ -155,7 +157,7 @@ export default function MaintenanceRecettePublicForm() {
         <div className="bg-white rounded-2xl p-6 md:p-8 shadow-sm border border-border/40">
           <RecettePointForm
             siteId={site.id}
-            accessToken={site.access_token}
+            accessToken={accessToken}
             onSubmitted={setSuccess}
           />
         </div>
