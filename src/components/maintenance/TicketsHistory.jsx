@@ -14,7 +14,7 @@ function formatDate(value) {
   return d.toLocaleDateString('fr-FR', { day: '2-digit', month: '2-digit', year: 'numeric' });
 }
 
-export default function TicketsHistory({ tickets, sites, onOpenTicket }) {
+export default function TicketsHistory({ tickets, sites, onOpenTicket, hideClientFilter = false }) {
   const [search, setSearch] = useState('');
   const [clientFilter, setClientFilter] = useState('all');
   const [typeFilter, setTypeFilter] = useState('all');
@@ -71,19 +71,21 @@ export default function TicketsHistory({ tickets, sites, onOpenTicket }) {
             className="pl-9 h-10 rounded-xl border-0 bg-card"
           />
         </div>
-        <Select value={clientFilter} onValueChange={setClientFilter}>
-          <SelectTrigger className="h-10 w-48 rounded-xl">
-            <SelectValue placeholder="Tous les clients" />
-          </SelectTrigger>
-          <SelectContent>
-            <SelectItem value="all">Tous les clients</SelectItem>
-            {clients.map((c) => (
-              <SelectItem key={c} value={c}>
-                {c}
-              </SelectItem>
-            ))}
-          </SelectContent>
-        </Select>
+        {!hideClientFilter && (
+          <Select value={clientFilter} onValueChange={setClientFilter}>
+            <SelectTrigger className="h-10 w-48 rounded-xl">
+              <SelectValue placeholder="Tous les clients" />
+            </SelectTrigger>
+            <SelectContent>
+              <SelectItem value="all">Tous les clients</SelectItem>
+              {clients.map((c) => (
+                <SelectItem key={c} value={c}>
+                  {c}
+                </SelectItem>
+              ))}
+            </SelectContent>
+          </Select>
+        )}
         <Select value={typeFilter} onValueChange={setTypeFilter}>
           <SelectTrigger className="h-10 w-40 rounded-xl">
             <SelectValue placeholder="Tous les types" />

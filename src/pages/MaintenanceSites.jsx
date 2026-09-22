@@ -1,7 +1,7 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate } from 'react-router-dom';
 import { motion } from 'framer-motion';
-import { Plus, Globe2, ExternalLink, Wrench, Users, Archive, Image as ImageIcon, Loader2, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
+import { Plus, Globe2, ExternalLink, Wrench, Users, History, Image as ImageIcon, Loader2, ShieldCheck, AlertTriangle, Search, ArrowDownAZ, ArrowUpAZ, Clock, RefreshCw, MousePointerClick, Eye, Percent, TrendingUp } from 'lucide-react';
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from '@/components/ui/select';
 import { Checkbox } from '@/components/ui/checkbox';
 import { base44 } from '@/api/base44Client';
@@ -13,7 +13,7 @@ import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
 import SitesDashboard from '@/components/maintenance/SitesDashboard';
-import ArchivedTicketsDialog from '@/components/maintenance/ArchivedTicketsDialog';
+import SiteTicketsHistoryDialog from '@/components/maintenance/SiteTicketsHistoryDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
 import { presentPlugins } from '@/lib/maintenancePlugins';
@@ -408,8 +408,8 @@ export default function MaintenanceSites() {
                   onClick={() => setArchivesOpen(true)}
                   className="gap-2"
                 >
-                  <Archive className="w-3.5 h-3.5" />
-                  Tickets archivés
+                  <History className="w-3.5 h-3.5" />
+                  Historique des tickets
                 </Button>
               )}
               <Button variant="ghost" size="sm" onClick={() => setEditing(null)}>
@@ -635,7 +635,7 @@ export default function MaintenanceSites() {
         </DialogContent>
       </Dialog>
 
-      <ArchivedTicketsDialog
+      <SiteTicketsHistoryDialog
         open={archivesOpen}
         onOpenChange={setArchivesOpen}
         site={editingSite}
