@@ -1,44 +1,21 @@
-# Pump up — Extension Chrome Gmail → Ticket
+# UpSite — Extension Chrome Gmail → Ticket
 
-Cette extension transforme un e-mail Gmail ouvert en ticket de maintenance Pump up.
-
-## Fonctionnement
-
-1. **Auto-détection du site** par analyse du nom de domaine de l'expéditeur (matché contre les URLs des sites configurés).
-2. **Suggestion IA** du titre, du type et de la priorité du ticket à partir du contenu du mail.
-3. **Aperçu prérempli** avec tous les champs (modifiables) avant validation.
-4. **Pièces jointes** : téléchargez-les depuis Gmail puis ajoutez-les via le bouton dédié de la popup.
+Un clic dans Gmail ouvre le formulaire UpSite de création de ticket, prérempli avec
+l'objet, le contenu, l'expéditeur et les pièces jointes du mail. Le site/client est
+rapproché automatiquement (e-mail client exact, puis domaine de l'expéditeur).
 
 ## Installation (mode développeur)
 
-1. Ouvrez Chrome et allez sur `chrome://extensions/`.
-2. Activez le **mode développeur** (toggle en haut à droite).
-3. Cliquez sur **Charger l'extension non empaquetée** et sélectionnez le dossier `chrome-extension/`.
-4. L'icône Pump up apparaît dans la barre d'outils.
+1. Décompressez le zip, ouvrez `chrome://extensions/` et activez le **mode développeur**.
+2. Cliquez sur **Charger l'extension non empaquetée** et sélectionnez le dossier.
+3. Rechargez Gmail.
 
-## Configuration
-
-1. Connectez-vous à votre app Pump up.
-2. Allez sur **Maintenance > Paramètres** et générez votre clé API personnelle dans la carte "Extension Chrome".
-3. Faites un clic droit sur l'icône de l'extension → **Options**.
-4. Renseignez :
-   - **URL de l'application** : l'URL de votre app Pump up (ex. `https://votre-app.base44.app`).
-   - **Clé API personnelle** : la clé générée à l'étape 2.
-5. Enregistrez.
+Aucune clé à configurer : la création du ticket se fait dans UpSite avec votre session habituelle.
 
 ## Utilisation
 
 1. Ouvrez un e-mail dans Gmail.
-2. Cliquez sur l'icône Pump up dans la barre d'outils.
-3. Vérifiez / ajustez les champs préremplis.
-4. Ajoutez les pièces jointes éventuelles (téléchargez-les d'abord depuis Gmail).
-5. Cliquez sur **Créer le ticket**.
+2. Cliquez sur le bouton orange **Créer un ticket UpSite** (en bas à droite) ou sur l'icône de l'extension.
+3. Vérifiez le site proposé et les champs, puis cliquez sur **Créer le ticket**.
 
-Le ticket vous est automatiquement assigné en tant que technicien.
-
-## Icônes
-
-Placez vos icônes dans `chrome-extension/icons/` :
-- `icon16.png` (16×16)
-- `icon48.png` (48×48)
-- `icon128.png` (128×128)
+Limites : 10 Mo par pièce jointe, 25 Mo par mail. Les brouillons sont supprimés de l'extension après 1 h.

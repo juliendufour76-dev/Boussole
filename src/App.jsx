@@ -24,6 +24,7 @@ import MaintenanceRecettePublicForm from '@/pages/MaintenanceRecettePublicForm';
 import MaintenanceClientAccess from '@/pages/MaintenanceClientAccess';
 import MaintenanceClientPortal from '@/pages/MaintenanceClientPortal';
 import MaintenanceTicketLink from '@/pages/MaintenanceTicketLink';
+import MaintenanceTicketFromEmail from '@/pages/MaintenanceTicketFromEmail';
 
 // Public routes — accessible without Base44 auth (clients use magic link e-mail).
 // Source partagée avec AuthContext via lib/publicPaths.js
@@ -156,6 +157,14 @@ const AuthenticatedApp = () => {
         element={
           <TeamRoute allow={RECETTE_ROLES}>
             <MaintenanceRecettage />
+          </TeamRoute>
+        }
+      />
+      <Route
+        path="/maintenance/depuis-email"
+        element={
+          <TeamRoute allow={MAINTENANCE_TEAM_ROLES}>
+            <MaintenanceTicketFromEmail />
           </TeamRoute>
         }
       />

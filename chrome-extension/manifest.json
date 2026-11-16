@@ -1,25 +1,25 @@
 {
   "manifest_version": 3,
-  "name": "Pump up — Gmail → Ticket Maintenance",
-  "version": "1.0.0",
-  "description": "Transforme un e-mail Gmail en ticket de maintenance Pump up.",
-  "permissions": ["activeTab", "scripting", "storage"],
-  "host_permissions": ["https://mail.google.com/*"],
-  "action": {
-    "default_title": "Créer un ticket depuis ce mail",
-    "default_popup": "popup.html"
-  },
-  "options_page": "options.html",
+  "name": "UpSite — Gmail → Ticket",
+  "version": "2.0.0",
+  "description": "Un clic dans Gmail ouvre un ticket de maintenance UpSite prérempli (contenu + pièces jointes).",
+  "permissions": ["storage", "unlimitedStorage"],
+  "host_permissions": [
+    "https://mail.google.com/*",
+    "https://mail-attachment.googleusercontent.com/*"
+  ],
+  "background": { "service_worker": "background.js" },
+  "action": { "default_title": "Créer un ticket UpSite depuis ce mail" },
   "content_scripts": [
     {
       "matches": ["https://mail.google.com/*"],
-      "js": ["content.js"],
+      "js": ["gmail.js"],
       "run_at": "document_idle"
+    },
+    {
+      "matches": ["https://pump-dev.base44.app/maintenance/depuis-email*"],
+      "js": ["upsite.js"],
+      "run_at": "document_start"
     }
-  ],
-  "icons": {
-    "16": "icons/icon16.png",
-    "48": "icons/icon48.png",
-    "128": "icons/icon128.png"
-  }
+  ]
 }
