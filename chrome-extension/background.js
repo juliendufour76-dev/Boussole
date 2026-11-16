@@ -64,9 +64,20 @@ chrome.runtime.onMessage.addListener((msg, _sender, sendResponse) => {
 });
 
 // Clic sur l'icône de l'extension : même action que le bouton injecté dans Gmail.
+// Si l'onglet Gmail était ouvert avant l'installation, le script n'y est pas encore :
+// on l'injecte puis on relance l'action.
+async function startInGmail(tabId) {
+  try {
+    await chrome.tabs.sendMessage(tabId, { type: 'START' });
+  } catch {
+    await chrome.scripting.executeScript({ target: { tabId }, files: ['gmail.js'] });
+    await chrome.tabs.sendMessage(tabId, { type: 'START' }).catch(() => {});
+  }
+}
+
 chrome.action.onClicked.addListener((tab) => {
   if (tab.url?.startsWith('https://mail.google.com')) {
-    chrome.tabs.sendMessage(tab.id, { type: 'START' });
+    startInGmail(tab.id);
   } else {
     chrome.tabs.create({ url: APP_URL + '/maintenance' });
   }

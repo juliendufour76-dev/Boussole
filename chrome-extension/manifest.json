@@ -1,9 +1,9 @@
 {
   "manifest_version": 3,
   "name": "UpSite — Gmail → Ticket",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "description": "Un clic dans Gmail ouvre un ticket de maintenance UpSite prérempli (contenu + pièces jointes).",
-  "permissions": ["storage", "unlimitedStorage"],
+  "permissions": ["storage", "unlimitedStorage", "scripting"],
   "host_permissions": [
     "https://mail.google.com/*",
     "https://mail-attachment.googleusercontent.com/*"

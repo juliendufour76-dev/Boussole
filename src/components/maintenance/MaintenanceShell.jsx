@@ -15,7 +15,7 @@ const NAV = [
 
 // URL de téléchargement de l'extension Chrome Upticket (zip généré + uploadé sur Base44).
 const EXTENSION_DOWNLOAD_URL =
-  'https://base44.app/api/apps/69ec6a4051a8e525c73474ab/files/mp/public/69ec6a4051a8e525c73474ab/9e353898e_upsite-gmail-extension.zip';
+  'https://base44.app/api/apps/69ec6a4051a8e525c73474ab/files/mp/public/69ec6a4051a8e525c73474ab/95e5cc33d_upsite-gmail-extension.zip';
 
 export default function MaintenanceShell({ children, wide = false }) {
   const location = useLocation();

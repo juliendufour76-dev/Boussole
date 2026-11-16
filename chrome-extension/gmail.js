@@ -33,7 +33,11 @@ function readEmail() {
   };
 }
 
+(() => {
+// Retire un éventuel bouton laissé par une version précédente de l'extension.
+document.getElementById('upsite-ticket-btn')?.remove();
 const btn = document.createElement('button');
+btn.id = 'upsite-ticket-btn';
 btn.textContent = '🎫 Créer un ticket UpSite';
 btn.style.cssText =
   'position:fixed;right:24px;bottom:24px;z-index:9999;display:none;padding:10px 16px;' +
@@ -46,12 +50,20 @@ async function start() {
   if (!email?.from_email) return alert("UpSite : ouvrez d'abord un e-mail.");
   btn.disabled = true;
   btn.textContent = email.attachments.length ? '⏳ Récupération des pièces jointes…' : '⏳ Ouverture…';
-  const res = await chrome.runtime.sendMessage({ type: 'CREATE_DRAFT', email });
-  if (!res?.ok) alert('UpSite : ' + (res?.error || 'erreur inconnue'));
+  try {
+    const res = await chrome.runtime.sendMessage({ type: 'CREATE_DRAFT', email });
+    if (!res?.ok) alert('UpSite : ' + (res?.error || 'erreur inconnue'));
+  } catch {
+    alert("UpSite : l'extension a été mise à jour, rechargez la page Gmail (F5) puis réessayez.");
+  }
   btn.disabled = false;
   btn.textContent = '🎫 Créer un ticket UpSite';
 }
 
 btn.addEventListener('click', start);
 chrome.runtime.onMessage.addListener((msg) => msg?.type === 'START' && start());
-setInterval(() => (btn.style.display = openMessage() ? 'block' : 'none'), 800);
+const timer = setInterval(() => {
+  if (!chrome.runtime?.id) { btn.remove(); return clearInterval(timer); } // contexte invalidé
+  btn.style.display = openMessage() ? 'block' : 'none';
+}, 800);
+})();
