@@ -63,7 +63,7 @@ export default function TicketKanban({ tickets, sites, onOpenTicket, onMoveTicke
                       </div>
                     )}
                     {items.map((t, index) => (
-                      <Draggable key={t.id} draggableId={t.id} index={index}>
+                      <Draggable key={t.id} draggableId={t.id} index={index} disableInteractiveElementBlocking>
                         {(prov, snap) => (
                           <div
                             ref={prov.innerRef}

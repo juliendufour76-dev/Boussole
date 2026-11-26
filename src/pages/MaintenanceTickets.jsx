@@ -114,7 +114,7 @@ export default function MaintenanceTickets() {
   return (
     <MaintenanceShell>
       <div>
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
+        <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }}>
           <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
             <div>
               <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
