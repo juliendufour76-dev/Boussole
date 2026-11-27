@@ -36,6 +36,19 @@
       ],
       "default": "message"
     },
+    "source": {
+      "type": "string",
+      "enum": [
+        "app",
+        "email"
+      ],
+      "default": "app",
+      "description": "Origine du message : saisi dans UpSite ou re\u00e7u en r\u00e9ponse \u00e0 un e-mail de suivi"
+    },
+    "email_message_id": {
+      "type": "string",
+      "description": "ID Gmail du message re\u00e7u (\u00e9vite les doublons)"
+    },
     "attachments": {
       "type": "array",
       "items": {

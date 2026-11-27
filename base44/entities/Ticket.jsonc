@@ -88,6 +88,18 @@
     "ticket_number": {
       "type": "number",
       "description": "Num\u00e9ro lisible (auto-incr\u00e9ment\u00e9 c\u00f4t\u00e9 cr\u00e9ation)"
+    },
+    "email_thread_id": {
+      "type": "string",
+      "description": "ID du fil Gmail des e-mails de suivi envoy\u00e9s au demandeur"
+    },
+    "email_reply_ref": {
+      "type": "string",
+      "description": "R\u00e9f\u00e9rence secr\u00e8te ins\u00e9r\u00e9e dans l'objet des e-mails de suivi pour rattacher les r\u00e9ponses"
+    },
+    "email_last_message_id": {
+      "type": "string",
+      "description": "En-t\u00eate Message-ID du dernier e-mail du fil (pour l'encha\u00eenement des r\u00e9ponses)"
     }
   },
   "required": [

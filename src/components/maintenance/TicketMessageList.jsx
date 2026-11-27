@@ -1,7 +1,7 @@
 import React from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { ArrowRightLeft, UserPlus, Sparkles, Paperclip } from 'lucide-react';
+import { ArrowRightLeft, UserPlus, Sparkles, Paperclip, Mail } from 'lucide-react';
 
 const KIND_ICONS = {
   status_change: ArrowRightLeft,
@@ -60,6 +60,11 @@ export default function TicketMessageList({ messages }) {
             <div className={`max-w-[80%] ${isClient ? '' : 'items-end flex flex-col'}`}>
               <div className="text-[11px] text-muted-foreground mb-1">
                 {m.author_name}
+                {m.source === 'email' && (
+                  <span className="inline-flex items-center gap-1 ml-1.5 px-1.5 py-0.5 rounded-full bg-primary/10 text-primary text-[10px]">
+                    <Mail className="w-2.5 h-2.5" /> via e-mail
+                  </span>
+                )}
                 {' · '}
                 {formatDistanceToNow(new Date(m.created_date), { addSuffix: true, locale: fr })}
               </div>
