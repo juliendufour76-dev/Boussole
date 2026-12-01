@@ -12,13 +12,12 @@ import { Textarea } from '@/components/ui/textarea';
 import { Dialog, DialogContent, DialogTitle } from '@/components/ui/dialog';
 import { useToast } from '@/components/ui/use-toast';
 import MaintenanceShell from '@/components/maintenance/MaintenanceShell';
-import SitesDashboard from '@/components/maintenance/SitesDashboard';
+import SitesListView from '@/components/sites-list/SitesListView';
 import SiteTicketsHistoryDialog from '@/components/maintenance/SiteTicketsHistoryDialog';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
 import { presentPlugins } from '@/lib/maintenancePlugins';
 import ParcMapView from '@/components/parc/ParcMapView';
-import ParcSummary from '@/components/parc/ParcSummary';
 import ParcLegend from '@/components/parc/ParcLegend';
 import SitesFilters from '@/components/parc/SitesFilters';
 import ConnectPluginDialog from '@/components/parc/ConnectPluginDialog';
@@ -239,7 +238,7 @@ export default function MaintenanceSites() {
   );
 
   return (
-    <MaintenanceShell immersive={immersive} toolbar={immersive ? <>{filters}{actions}</> : null}>
+    <MaintenanceShell wide={!immersive} immersive={immersive} toolbar={immersive ? <>{filters}{actions}</> : null}>
       {immersive && (
         <div className="fixed inset-0 z-0">
           <ParcMapView
@@ -253,156 +252,22 @@ export default function MaintenanceSites() {
           />
         </div>
       )}
-      <div className={immersive ? 'hidden' : ''}>
-        <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
-          <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
-            <div>
-              <div className="text-[11px] uppercase tracking-[0.2em] text-muted-foreground mb-1">
-                Maintenance Pump up
-              </div>
-              <h1 className="text-4xl md:text-5xl font-semibold tracking-tight text-foreground">
-                Annuaire des sites
-              </h1>
-              <p className="mt-2 text-sm text-muted-foreground">
-                {sites.length} site{sites.length > 1 ? 's' : ''} référencé{sites.length > 1 ? 's' : ''} ·{' '}
-                {sites.filter((s) => s.under_contract).length} sous contrat
-              </p>
-            </div>
-            {actions}
-          </div>
-
-          {/* Dashboard KPI */}
-          <SitesDashboard sites={sites} />
-          <ParcSummary counts={countStates(sites, monitorsBySite)} total={sites.length} />
-
-          {/* Filtres */}
-          {sites.length > 0 && <div className="mb-5">{filters}</div>}
-
-          {sites.length === 0 ? (
-            <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
-              <Globe2 className="w-8 h-8 mx-auto mb-3 text-muted-foreground" />
-              <h3 className="text-xl font-semibold mb-2 text-foreground">Aucun site</h3>
-              <p className="text-sm text-muted-foreground max-w-md mx-auto">
-                Commencez par référencer les sites de votre parc client.
-              </p>
-            </div>
-          ) : (
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-              {filteredSites.map((site) => (
-                <button
-                  key={site.id}
-                  onClick={() => openEdit(site)}
-                  className="text-left rounded-2xl bg-card/30 backdrop-blur-md border border-border/50 p-5 hover:border-primary/50 hover:shadow-xl hover:shadow-primary/10 transition group relative"
-                >
-                  {/* Badge contrat en haut à droite */}
-                  <div className="absolute top-3 right-3 flex items-center gap-1.5">
-                    <span
-                      title={`Supervision : ${STATE_META[getMonitorState(monitorsBySite[site.id])].label}`}
-                      className="w-2.5 h-2.5 rounded-full"
-                      style={{ backgroundColor: STATE_META[getMonitorState(monitorsBySite[site.id])].hex }}
-                    />
-                    {ticketCount(site.id) > 0 && (
-                      <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
-                        {ticketCount(site.id)} ouvert{ticketCount(site.id) > 1 ? 's' : ''}
-                      </span>
-                    )}
-                    {site.under_contract ? (
-                      <span
-                        title="Sous contrat de maintenance"
-                        className="w-7 h-7 rounded-full flex items-center justify-center bg-green-100 text-green-700"
-                      >
-                        <ShieldCheck className="w-3.5 h-3.5" />
-                      </span>
-                    ) : (
-                      <span
-                        title="Pas de contrat de maintenance"
-                        className="w-7 h-7 rounded-full flex items-center justify-center bg-amber-100 text-amber-700"
-                      >
-                        <AlertTriangle className="w-3.5 h-3.5" />
-                      </span>
-                    )}
-                  </div>
-
-                  <div className="flex items-start gap-3 mb-3 pr-16">
-                    {site.logo_url ? (
-                      <img
-                        src={site.logo_url}
-                        alt={site.name}
-                        className="w-10 h-10 rounded-lg object-contain bg-muted border border-border/40 shrink-0"
-                        onError={(e) => {
-                          e.currentTarget.style.display = 'none';
-                        }}
-                      />
-                    ) : (
-                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center shrink-0">
-                        <Globe2 className="w-4 h-4 text-muted-foreground" />
-                      </div>
-                    )}
-                    <div className="flex-1 min-w-0">
-                      <div className="text-[10px] uppercase tracking-[0.15em] text-muted-foreground mb-1">
-                        {site.cms || 'Site web'}
-                      </div>
-                      <h3 className="font-semibold text-foreground leading-tight truncate">
-                        {site.name}
-                      </h3>
-                    </div>
-                  </div>
-                  <div className="space-y-1 text-[11px] text-muted-foreground">
-                    {site.url && (
-                      <div className="flex items-center gap-1">
-                        <ExternalLink className="w-3 h-3" />
-                        <span className="truncate">{site.url}</span>
-                      </div>
-                    )}
-                    {site.contract_description && (
-                      <div className="flex items-center gap-1">
-                        <Wrench className="w-3 h-3" />
-                        <span className="truncate">{site.contract_description}</span>
-                      </div>
-                    )}
-                    {site.agency_owner_name && (
-                      <div className="flex items-center gap-1">
-                        <Users className="w-3 h-3" />
-                        <span className="truncate">Réf. {site.agency_owner_name}</span>
-                      </div>
-                    )}
-                  </div>
-
-                  {site.gsc_sync_status === 'ok' && (
-                    <div className="mt-3 pt-3 border-t border-border/50 grid grid-cols-4 gap-2">
-                      <GscStat
-                        icon={MousePointerClick}
-                        label="Clics 28j"
-                        value={formatNumber(site.gsc_clicks_28d)}
-                      />
-                      <GscStat
-                        icon={Eye}
-                        label="Impr. 28j"
-                        value={formatNumber(site.gsc_impressions_28d)}
-                      />
-                      <GscStat
-                        icon={Percent}
-                        label="CTR moyen"
-                        value={site.gsc_ctr_28d != null ? `${site.gsc_ctr_28d}%` : '—'}
-                      />
-                      <GscStat
-                        icon={TrendingUp}
-                        label="Pos. moy."
-                        value={site.gsc_position_28d != null ? site.gsc_position_28d : '—'}
-                      />
-                    </div>
-                  )}
-                  {site.gsc_sync_status === 'no_access' && (
-                    <div className="mt-3 pt-3 border-t border-border/50 text-[10px] text-muted-foreground flex items-center gap-1">
-                      <AlertTriangle className="w-3 h-3" /> Pas d'accès GSC pour ce site
-                    </div>
-                  )}
-                </button>
-              ))}
-            </div>
-          )}
-        </motion.div>
-      </div>
+      {!immersive && (
+        <SitesListView
+          sites={sites}
+          filteredSites={filteredSites}
+          monitorsBySite={monitorsBySite}
+          openTicketsFor={ticketCount}
+          actions={actions}
+          filters={filters}
+          onOpen={openEdit}
+          onCreate={openCreate}
+          onReset={() => {
+            setSearch('');
+            setContractFilter('all');
+          }}
+        />
+      )}
 
       {connectSite && (
         <ConnectPluginDialog
@@ -743,21 +608,4 @@ function Field({ label, children }) {
       <div className="mt-1">{children}</div>
     </div>
   );
-}
-
-function GscStat({ icon: Icon, label, value }) {
-  return (
-    <div className="flex flex-col">
-      <div className="flex items-center gap-1 text-[9px] uppercase tracking-wider text-muted-foreground">
-        <Icon className="w-2.5 h-2.5" /> {label}
-      </div>
-      <div className="text-sm font-semibold text-foreground tabular-nums">{value}</div>
-    </div>
-  );
-}
-
-function formatNumber(n) {
-  if (n == null) return '—';
-  if (n >= 1000) return (n / 1000).toFixed(1).replace('.0', '') + 'k';
-  return String(n);
 }
