@@ -12,13 +12,17 @@ const ICON_RATIO = 0.48; // pastille favicon : un peu moins de la moitié du dia
 const ORBIT_COUNT = 7;
 const BRAND = 0xf85a25;
 
-// Répartition en spirale dorée : lisible quel que soit le nombre de sites.
+// Spirale qui part du haut (vue initiale) et tourne dans le sens horaire :
+// les sites, déjà triés par ordre alphabétique, se suivent à espacement constant.
 function layout(count) {
   const pts = [];
+  const step = 1.9; // distance entre deux sites consécutifs
+  const turnGap = 2.4 / (Math.PI * 2); // écart entre deux tours de spirale
+  let a = 0;
   for (let i = 0; i < count; i++) {
-    const r = 3.2 + Math.sqrt(i + 1) * 1.7;
-    const a = i * 2.39996;
-    pts.push(new THREE.Vector3(Math.cos(a) * r, Math.sin(i * 0.9) * 0.9, Math.sin(a) * r));
+    const r = 3.4 + turnGap * a;
+    pts.push(new THREE.Vector3(Math.sin(a) * r, Math.sin(i * 0.9) * 0.35, -Math.cos(a) * r));
+    a += step / r;
   }
   return pts;
 }

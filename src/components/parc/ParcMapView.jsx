@@ -12,7 +12,7 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
 
   const nodes = useMemo(
     () =>
-      sites.map((s) => {
+      [...sites].sort((a, b) => (a.name || '').localeCompare(b.name || '', 'fr', { sensitivity: 'base' })).map((s) => {
         const state = getMonitorState(monitorsBySite[s.id]);
         return {
           id: s.id,
