@@ -1,4 +1,4 @@
-import React from 'react';
+import React, { useEffect, useRef } from 'react';
 import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid, Puzzle, ClipboardCheck } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
@@ -17,7 +17,15 @@ const NAV = [
 const EXTENSION_DOWNLOAD_URL =
   'https://base44.app/api/apps/69ec6a4051a8e525c73474ab/files/mp/public/69ec6a4051a8e525c73474ab/95e5cc33d_upsite-gmail-extension.zip';
 
-export default function MaintenanceShell({ children, wide = false }) {
+export default function MaintenanceShell({ children, wide = false, immersive = false, toolbar = null }) {
+  const headerRef = useRef(null);
+  // Expose la hauteur du menu (--shell-h) pour placer les surcouches du mode plein écran.
+  useEffect(() => {
+    const el = headerRef.current;
+    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--shell-h', `${el.offsetHeight}px`));
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -25,12 +33,20 @@ export default function MaintenanceShell({ children, wide = false }) {
   // Le rôle « recetteur » ne voit que l'onglet Recettage.
   const navItems = isRecetteur ? NAV.filter((i) => i.to === '/maintenance/recettage') : NAV;
   const mainContainer = wide ? 'mx-auto px-6 py-8' : 'max-w-6xl mx-auto px-6 py-10';
+  const row = immersive ? 'px-6' : 'max-w-6xl mx-auto px-6';
 
   return (
     <div className="min-h-screen bg-background">
-      {/* Header — aligné sur la DA de /webprojects */}
-      <header className="sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85">
-        <div className="max-w-6xl mx-auto px-6 py-4 flex items-center justify-between gap-4">
+      {/* Header — aligné sur la DA de /webprojects ; en mode plein écran : verre blanc contrasté au-dessus de la carte */}
+      <header
+        ref={headerRef}
+        className={
+          immersive
+            ? 'theme-light fixed top-0 inset-x-0 z-30 text-foreground bg-background/80 backdrop-blur-xl backdrop-saturate-150 border-b border-background shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]'
+            : 'sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85'
+        }
+      >
+        <div className={`${row} py-4 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-3">
             <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-foreground">
               <Wrench className="w-4 h-4 text-primary" />
@@ -68,7 +84,7 @@ export default function MaintenanceShell({ children, wide = false }) {
         </div>
 
         {/* Sous-barre de navigation */}
-        <div className="max-w-6xl mx-auto px-6 pb-3 flex items-center gap-1">
+        <div className={`${row} pb-3 flex items-center gap-1`}>
           {navItems.map((item) => {
             const Icon = item.icon;
             const active = item.end
@@ -100,9 +116,10 @@ export default function MaintenanceShell({ children, wide = false }) {
             </a>
           )}
         </div>
+        {toolbar && <div className={`${row} pb-3 flex items-center gap-2 flex-wrap`}>{toolbar}</div>}
       </header>
 
-      <main className={mainContainer}>{children}</main>
+      <main className={immersive ? '' : mainContainer}>{children}</main>
     </div>
   );
 }

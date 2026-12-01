@@ -19,7 +19,7 @@ import { generateAccessToken } from '@/lib/maintenance';
 import { presentPlugins } from '@/lib/maintenancePlugins';
 import ParcMapView from '@/components/parc/ParcMapView';
 import ParcSummary from '@/components/parc/ParcSummary';
-import ViewToggle from '@/components/parc/ViewToggle';
+import SitesFilters from '@/components/parc/SitesFilters';
 import ConnectPluginDialog from '@/components/parc/ConnectPluginDialog';
 import { countStates, getMonitorState, STATE_META } from '@/lib/monitoring';
 
@@ -211,9 +211,49 @@ export default function MaintenanceSites() {
     );
   }
 
+  // Carte 3D en plein écran : le menu passe en surcouche vitrée et porte les filtres.
+  const immersive = view === 'map' && sites.length > 0;
+  const filters = (
+    <SitesFilters
+      search={search}
+      onSearch={setSearch}
+      contractFilter={contractFilter}
+      onContractFilter={setContractFilter}
+      sortBy={sortBy}
+      onSortBy={setSortBy}
+      view={view}
+      onView={setView}
+    />
+  );
+  const actions = (
+    <div className="flex items-center gap-2">
+      <Button onClick={syncGsc} variant="outline" disabled={syncingGsc} className="gap-2 rounded-full bg-card">
+        {syncingGsc ? <Loader2 className="w-4 h-4 animate-spin" /> : <RefreshCw className="w-4 h-4" />}
+        {syncingGsc ? 'Synchronisation…' : 'Synchroniser les GSC'}
+      </Button>
+      <Button onClick={openCreate} className="gap-2 rounded-full">
+        <Plus className="w-4 h-4" /> Ajouter un site
+      </Button>
+    </div>
+  );
+
   return (
-    <MaintenanceShell>
-      <div>
+    <MaintenanceShell immersive={immersive} toolbar={immersive ? <>{filters}{actions}</> : null}>
+      {immersive && (
+        <div className="fixed inset-0 z-0 bg-space">
+          <ParcMapView
+            fullscreen
+            sites={filteredSites}
+            monitorsBySite={monitorsBySite}
+            openTicketsFor={ticketCount}
+            onEdit={openEdit}
+            onConnect={setConnectSite}
+            onHistory={setHistorySite}
+            legend={<ParcSummary className="bg-card/80 backdrop-blur-xl shadow-xl" counts={countStates(sites, monitorsBySite)} total={sites.length} />}
+          />
+        </div>
+      )}
+      <div className={immersive ? 'hidden' : ''}>
         <motion.div initial={{ opacity: 0, y: 8 }} animate={{ opacity: 1, y: 0 }}>
           <div className="flex items-end justify-between gap-4 flex-wrap mb-8">
             <div>
@@ -228,24 +268,7 @@ export default function MaintenanceSites() {
                 {sites.filter((s) => s.under_contract).length} sous contrat
               </p>
             </div>
-            <div className="flex items-center gap-2">
-              <Button
-                onClick={syncGsc}
-                variant="outline"
-                disabled={syncingGsc}
-                className="gap-2 rounded-full"
-              >
-                {syncingGsc ? (
-                  <Loader2 className="w-4 h-4 animate-spin" />
-                ) : (
-                  <RefreshCw className="w-4 h-4" />
-                )}
-                {syncingGsc ? 'Synchronisation…' : 'Synchroniser les GSC'}
-              </Button>
-              <Button onClick={openCreate} className="gap-2 rounded-full">
-                <Plus className="w-4 h-4" /> Ajouter un site
-              </Button>
-            </div>
+            {actions}
           </div>
 
           {/* Dashboard KPI */}
@@ -253,52 +276,7 @@ export default function MaintenanceSites() {
           <ParcSummary counts={countStates(sites, monitorsBySite)} total={sites.length} />
 
           {/* Filtres */}
-          {sites.length > 0 && (
-            <div className="flex items-center gap-2 flex-wrap mb-5">
-              <div className="relative flex-1 min-w-[220px] max-w-sm">
-                <Search className="w-4 h-4 absolute left-3 top-1/2 -translate-y-1/2 text-muted-foreground" />
-                <Input
-                  value={search}
-                  onChange={(e) => setSearch(e.target.value)}
-                  placeholder="Rechercher un site, un client…"
-                  className="pl-9 h-10 rounded-xl border-0 bg-card"
-                />
-              </div>
-              <Select value={contractFilter} onValueChange={setContractFilter}>
-                <SelectTrigger className="h-10 w-48">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="all">Tous les contrats</SelectItem>
-                  <SelectItem value="under">Sous contrat</SelectItem>
-                  <SelectItem value="none">Sans contrat</SelectItem>
-                </SelectContent>
-              </Select>
-              <Select value={sortBy} onValueChange={setSortBy}>
-                <SelectTrigger className="h-10 w-52">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  <SelectItem value="name_asc">
-                    <span className="flex items-center gap-2">
-                      <ArrowDownAZ className="w-3.5 h-3.5" /> Nom (A → Z)
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="name_desc">
-                    <span className="flex items-center gap-2">
-                      <ArrowUpAZ className="w-3.5 h-3.5" /> Nom (Z → A)
-                    </span>
-                  </SelectItem>
-                  <SelectItem value="recent">
-                    <span className="flex items-center gap-2">
-                      <Clock className="w-3.5 h-3.5" /> Récemment modifiés
-                    </span>
-                  </SelectItem>
-                </SelectContent>
-              </Select>
-              <ViewToggle value={view} onChange={setView} />
-            </div>
-          )}
+          {sites.length > 0 && <div className="mb-5">{filters}</div>}
 
           {sites.length === 0 ? (
             <div className="rounded-2xl p-12 text-center border border-border/60 bg-card">
@@ -308,15 +286,6 @@ export default function MaintenanceSites() {
                 Commencez par référencer les sites de votre parc client.
               </p>
             </div>
-          ) : view === 'map' ? (
-            <ParcMapView
-              sites={filteredSites}
-              monitorsBySite={monitorsBySite}
-              openTicketsFor={ticketCount}
-              onEdit={openEdit}
-              onConnect={setConnectSite}
-              onHistory={setHistorySite}
-            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredSites.map((site) => (

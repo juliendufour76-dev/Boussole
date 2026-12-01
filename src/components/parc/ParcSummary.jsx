@@ -2,10 +2,10 @@ import React from 'react';
 import { STATE_META, STATE_ORDER } from '@/lib/monitoring';
 
 // Résumé global de la supervision du parc (nombre de sites par état).
-export default function ParcSummary({ counts, total }) {
+export default function ParcSummary({ counts, total, className = 'mb-6 bg-card' }) {
   const connected = total - counts.not_connected;
   return (
-    <div className="mb-6 rounded-2xl border border-border/60 bg-card p-4 flex flex-wrap items-center gap-x-6 gap-y-3">
+    <div className={`${className} rounded-2xl border border-border/60 p-4 flex flex-wrap items-center gap-x-6 gap-y-3`}>
       <div className="pr-6 md:border-r border-border/60">
         <div className="text-[10px] uppercase tracking-[0.18em] text-muted-foreground">Supervision</div>
         <div className="text-lg font-semibold text-foreground">

@@ -7,13 +7,13 @@ import { STATE_META, getMonitorState } from '@/lib/monitoring';
 import MonitoringSections from './MonitoringSections';
 import SiteFacts from './SiteFacts';
 
-export default function SiteDetailPanel({ site, monitor, openTickets, onEdit, onHistory, onConnect, onClose }) {
+export default function SiteDetailPanel({ site, monitor, openTickets, onEdit, onHistory, onConnect, onClose, className = 'lg:max-h-[72vh]' }) {
   const state = getMonitorState(monitor);
   const meta = STATE_META[state];
   const hasData = !!monitor?.last_report_at || !!monitor?.uptime_checked_at;
 
   return (
-    <aside className="rounded-3xl border border-border/60 bg-card p-5 lg:max-h-[72vh] overflow-y-auto scrollbar-thin animate-fade-in">
+    <aside className={`${className} rounded-3xl border border-border/60 bg-card p-5 overflow-y-auto scrollbar-thin animate-fade-in`}>
       <div className="flex items-start gap-3">
         {site.logo_url ? (
           <img src={site.logo_url} alt="" className="w-11 h-11 rounded-xl object-contain bg-muted border border-border/40" />

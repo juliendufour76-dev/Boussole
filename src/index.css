@@ -92,6 +92,25 @@
     --gold: 42 95% 55%;
     --space: 190 62% 5%;
   }
+
+  /* Force la palette claire sur une zone (ex. menu vitré au-dessus de la carte 3D), quel que soit le thème */
+  .theme-light {
+    color-scheme: light;
+    --background: 0 0% 100%;
+    --foreground: 189 65% 9%;
+    --card: 0 0% 100%;
+    --card-foreground: 189 65% 9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 189 65% 9%;
+    --secondary: 189 30% 94%;
+    --secondary-foreground: 189 65% 9%;
+    --muted: 27 25% 94%;
+    --muted-foreground: 189 20% 30%;
+    --accent: 27 30% 86%;
+    --accent-foreground: 189 65% 9%;
+    --border: 189 15% 80%;
+    --input: 189 15% 80%;
+  }
 }
 
 @layer base {
