@@ -50,6 +50,7 @@ module.exports = {
           foreground: 'hsl(var(--brand-foreground))',
         },
         gold: 'hsl(var(--gold))',
+        space: 'hsl(var(--space))',
         warning: {
           DEFAULT: 'hsl(var(--warning))',
           foreground: 'hsl(var(--warning-foreground))',

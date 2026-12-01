@@ -1,0 +1,45 @@
+{
+  "name": "Contr\u00f4le disponibilit\u00e9 des sites",
+  "description": "V\u00e9rifie toutes les heures que les sites connect\u00e9s \u00e0 la supervision r\u00e9pondent, et met \u00e0 jour leur \u00e9tat de sant\u00e9.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "scheduled",
+      "events": [],
+      "schedule_mode": "recurring",
+      "cron_expression": "0 * * * *",
+      "one_time_date": null,
+      "timezone": "Europe/Paris",
+      "interval_value": null,
+      "interval_unit": null,
+      "interval_anchor": null,
+      "ends_type": "never",
+      "ends_on_date": null,
+      "ends_after_count": null
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "controle_disponibilite_sites",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_uptime": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "checkSitesUptime",
+            "args": {}
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Tester la disponibilit\u00e9",
+            "description": "Sites connect\u00e9s"
+          }
+        }
+      }
+    ]
+  }
+}

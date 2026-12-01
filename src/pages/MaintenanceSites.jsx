@@ -17,6 +17,11 @@ import SiteTicketsHistoryDialog from '@/components/maintenance/SiteTicketsHistor
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import { generateAccessToken } from '@/lib/maintenance';
 import { presentPlugins } from '@/lib/maintenancePlugins';
+import ParcMapView from '@/components/parc/ParcMapView';
+import ParcSummary from '@/components/parc/ParcSummary';
+import ViewToggle from '@/components/parc/ViewToggle';
+import ConnectPluginDialog from '@/components/parc/ConnectPluginDialog';
+import { countStates, getMonitorState, STATE_META } from '@/lib/monitoring';
 
 const EMPTY = {
   name: '',
@@ -58,6 +63,13 @@ export default function MaintenanceSites() {
   const [sortBy, setSortBy] = useState('name_asc'); // name_asc | name_desc | recent
   const [syncingGsc, setSyncingGsc] = useState(false);
   const [newRecetteur, setNewRecetteur] = useState('');
+  const [view, setView] = useState('map'); // map | list
+  const [monitors, setMonitors] = useState([]);
+  const [connectSite, setConnectSite] = useState(null);
+  const monitorsBySite = React.useMemo(
+    () => Object.fromEntries(monitors.map((m) => [m.site_id, m])),
+    [monitors]
+  );
 
   const addRecetteur = () => {
     const email = newRecetteur.trim().toLowerCase();
@@ -114,12 +126,22 @@ export default function MaintenanceSites() {
     Promise.all([
       base44.entities.Site.list('-updated_date', 200),
       base44.entities.Ticket.list('-created_date', 500),
-    ]).then(([s, t]) => {
+      base44.entities.SiteMonitor.list('-updated_date', 500),
+    ]).then(([s, t, m]) => {
       setSites(s);
       setTickets(t);
+      setMonitors(m);
       setLoading(false);
     });
+    // Remontées du plugin et contrôles de disponibilité en temps réel
+    return base44.entities.SiteMonitor.subscribe((event) => {
+      if (event.type === 'delete') setMonitors((prev) => prev.filter((x) => x.id !== event.id));
+      else upsertMonitor(event.data);
+    });
   }, [isAuthenticated]);
+
+  const upsertMonitor = (m) =>
+    setMonitors((prev) => (prev.some((x) => x.id === m.id) ? prev.map((x) => (x.id === m.id ? m : x)) : [...prev, m]));
 
   const openCreate = () => {
     setEditing('new');
@@ -228,6 +250,7 @@ export default function MaintenanceSites() {
 
           {/* Dashboard KPI */}
           <SitesDashboard sites={sites} />
+          <ParcSummary counts={countStates(sites, monitorsBySite)} total={sites.length} />
 
           {/* Filtres */}
           {sites.length > 0 && (
@@ -273,6 +296,7 @@ export default function MaintenanceSites() {
                   </SelectItem>
                 </SelectContent>
               </Select>
+              <ViewToggle value={view} onChange={setView} />
             </div>
           )}
 
@@ -284,6 +308,14 @@ export default function MaintenanceSites() {
                 Commencez par référencer les sites de votre parc client.
               </p>
             </div>
+          ) : view === 'map' ? (
+            <ParcMapView
+              sites={filteredSites}
+              monitorsBySite={monitorsBySite}
+              openTicketsFor={ticketCount}
+              onEdit={openEdit}
+              onConnect={setConnectSite}
+            />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
               {filteredSites.map((site) => (
@@ -294,6 +326,11 @@ export default function MaintenanceSites() {
                 >
                   {/* Badge contrat en haut à droite */}
                   <div className="absolute top-3 right-3 flex items-center gap-1.5">
+                    <span
+                      title={`Supervision : ${STATE_META[getMonitorState(monitorsBySite[site.id])].label}`}
+                      className="w-2.5 h-2.5 rounded-full"
+                      style={{ backgroundColor: STATE_META[getMonitorState(monitorsBySite[site.id])].hex }}
+                    />
                     {ticketCount(site.id) > 0 && (
                       <span className="text-[10px] px-2 py-0.5 rounded-full bg-primary text-primary-foreground font-medium">
                         {ticketCount(site.id)} ouvert{ticketCount(site.id) > 1 ? 's' : ''}
@@ -396,6 +433,15 @@ export default function MaintenanceSites() {
           )}
         </motion.div>
       </div>
+
+      {connectSite && (
+        <ConnectPluginDialog
+          site={connectSite}
+          monitor={monitorsBySite[connectSite.id]}
+          onClose={() => setConnectSite(null)}
+          onConnected={upsertMonitor}
+        />
+      )}
 
       <Dialog open={!!editing} onOpenChange={(o) => !o && setEditing(null)}>
         <DialogContent className="max-w-3xl max-h-[90vh] overflow-y-auto p-0">

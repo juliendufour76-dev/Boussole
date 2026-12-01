@@ -1,0 +1,208 @@
+{
+  "name": "SiteMonitor",
+  "type": "object",
+  "properties": {
+    "site_id": {
+      "type": "string",
+      "description": "ID du Site supervis\u00e9"
+    },
+    "key_hash": {
+      "type": "string",
+      "description": "Empreinte SHA-256 de la cl\u00e9 de connexion du plugin (la cl\u00e9 n'est jamais stock\u00e9e en clair)"
+    },
+    "key_created_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "connected_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Premi\u00e8re remont\u00e9e re\u00e7ue"
+    },
+    "last_report_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Derni\u00e8re remont\u00e9e du plugin WordPress"
+    },
+    "health_status": {
+      "type": "string",
+      "enum": [
+        "ok",
+        "warning",
+        "critical"
+      ],
+      "enumColors": [
+        "green",
+        "yellow",
+        "red"
+      ]
+    },
+    "alerts": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "level": {
+            "type": "string",
+            "enum": [
+              "warning",
+              "critical"
+            ]
+          },
+          "message": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "plugin_version": {
+      "type": "string"
+    },
+    "wp_version": {
+      "type": "string"
+    },
+    "php_version": {
+      "type": "string"
+    },
+    "mysql_version": {
+      "type": "string"
+    },
+    "theme_name": {
+      "type": "string"
+    },
+    "theme_version": {
+      "type": "string"
+    },
+    "https": {
+      "type": "boolean"
+    },
+    "core_update_available": {
+      "type": "boolean"
+    },
+    "core_latest_version": {
+      "type": "string"
+    },
+    "plugin_updates": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "properties": {
+          "name": {
+            "type": "string"
+          },
+          "current": {
+            "type": "string"
+          },
+          "latest": {
+            "type": "string"
+          }
+        }
+      }
+    },
+    "theme_updates_count": {
+      "type": "number"
+    },
+    "active_plugins_count": {
+      "type": "number"
+    },
+    "debug_mode": {
+      "type": "boolean"
+    },
+    "file_edit_disabled": {
+      "type": "boolean"
+    },
+    "admin_username_exists": {
+      "type": "boolean"
+    },
+    "admin_users_count": {
+      "type": "number"
+    },
+    "last_backup_at": {
+      "type": "string",
+      "format": "date-time"
+    },
+    "backup_plugin": {
+      "type": "string"
+    },
+    "page_load_ms": {
+      "type": "number"
+    },
+    "db_size_mb": {
+      "type": "number"
+    },
+    "disk_free_mb": {
+      "type": "number"
+    },
+    "memory_limit": {
+      "type": "string"
+    },
+    "uptime_status": {
+      "type": "string",
+      "enum": [
+        "up",
+        "down"
+      ],
+      "enumColors": [
+        "green",
+        "red"
+      ]
+    },
+    "uptime_http_code": {
+      "type": "number"
+    },
+    "uptime_response_ms": {
+      "type": "number"
+    },
+    "uptime_error": {
+      "type": "string"
+    },
+    "uptime_checked_at": {
+      "type": "string",
+      "format": "date-time"
+    }
+  },
+  "required": [
+    "site_id"
+  ],
+  "rls": {
+    "create": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "read": {
+      "$or": [
+        {
+          "user_condition": {
+            "role": "admin"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "traffic_manager"
+          }
+        },
+        {
+          "user_condition": {
+            "role": "developpeur"
+          }
+        }
+      ]
+    },
+    "update": {
+      "user_condition": {
+        "role": "admin"
+      }
+    },
+    "delete": {
+      "user_condition": {
+        "role": "admin"
+      }
+    }
+  }
+}
