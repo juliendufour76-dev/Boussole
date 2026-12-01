@@ -14,6 +14,7 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
         return {
           id: s.id,
           name: s.name,
+          logo: s.logo_url || null,
           color: STATE_META[state].hex,
           stateLabel: STATE_META[state].label,
           dim: state === 'not_connected',

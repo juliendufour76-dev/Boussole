@@ -4,6 +4,10 @@ import { OrbitControls } from 'three/examples/jsm/controls/OrbitControls.js';
 const LABEL_CLASS =
   'absolute left-0 top-0 pointer-events-auto whitespace-nowrap rounded-full px-2.5 py-1 text-[10px] font-medium bg-black/45 text-white/90 backdrop-blur border border-white/10 hover:bg-primary hover:text-primary-foreground transition-colors focus:outline-none focus-visible:ring-2 focus-visible:ring-primary';
 const LABEL_SELECTED = ['!bg-primary', '!text-primary-foreground'];
+const ICON_CLASS = 'absolute left-0 top-0 pointer-events-none select-none rounded-full bg-white object-contain p-[12%] shadow-lg';
+const ICON_BASE = 64; // taille de référence en px, mise à l'échelle selon la distance
+const PLANET_RADIUS = 0.45;
+const ICON_RATIO = 0.78; // part du diamètre de la planète couverte par le favicon (le bord garde la couleur d'état)
 
 // Répartition en spirale dorée : lisible quel que soit le nombre de sites.
 function layout(count) {
@@ -59,9 +63,10 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
   grid.material.opacity = 0.45;
   scene.add(grid);
 
-  const sphere = new THREE.SphereGeometry(0.45, 32, 32);
+  const sphere = new THREE.SphereGeometry(PLANET_RADIUS, 32, 32);
   const meshes = [];
   const labels = [];
+  const icons = [];
   nodes.forEach((n, i) => {
     const color = new THREE.Color(n.color);
     const mesh = new THREE.Mesh(
@@ -87,6 +92,21 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
     el.addEventListener('click', () => onPick(n.id));
     labelLayer.appendChild(el);
     labels.push(el);
+
+    // Favicon posé sur la planète (image HTML : les logos des sites ne sont pas exploitables en texture WebGL)
+    let icon = null;
+    if (n.logo) {
+      icon = document.createElement('img');
+      icon.src = n.logo;
+      icon.alt = '';
+      icon.draggable = false;
+      icon.className = ICON_CLASS;
+      icon.style.width = `${ICON_BASE}px`;
+      icon.style.height = `${ICON_BASE}px`;
+      icon.onerror = () => { icon.remove(); icons[i] = null; };
+      labelLayer.appendChild(icon);
+    }
+    icons.push(icon);
   });
 
   const ring = new THREE.Mesh(new THREE.TorusGeometry(0.85, 0.045, 8, 64), new THREE.MeshBasicMaterial({ color: 0xf85a25 }));
@@ -145,6 +165,22 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
 
     const w = container.clientWidth;
     const h = container.clientHeight;
+    const focal = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
+    meshes.forEach((m, i) => {
+      const icon = icons[i];
+      if (icon) {
+        tmp.copy(m.position).project(camera);
+        if (tmp.z > 1) {
+          icon.style.opacity = '0';
+        } else {
+          const d = camera.position.distanceTo(m.position);
+          const size = (2 * PLANET_RADIUS * m.scale.x * ICON_RATIO * focal) / d;
+          icon.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, -50%) scale(${size / ICON_BASE})`;
+          icon.style.opacity = nodes[i].dim ? '0.55' : '1';
+          icon.style.zIndex = String(Math.max(0, Math.round(1000 - d * 10)));
+        }
+      }
+    });
     meshes.forEach((m, i) => {
       const el = labels[i];
       tmp.copy(m.position);
@@ -154,7 +190,7 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
       el.style.transform = `translate(${(tmp.x * 0.5 + 0.5) * w}px, ${(-tmp.y * 0.5 + 0.5) * h}px) translate(-50%, -100%)`;
       const d = camera.position.distanceTo(m.position);
       el.style.opacity = m === selectedMesh ? '1' : String(Math.max(0.2, Math.min(1, 1.7 - d / 32)));
-      el.style.zIndex = m === selectedMesh ? '10' : '1';
+      el.style.zIndex = m === selectedMesh ? '3000' : '2000';
     });
   };
   raf = requestAnimationFrame(tick);
@@ -181,6 +217,7 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
       renderer.dispose();
       renderer.domElement.remove();
       labels.forEach((el) => el.remove());
+      icons.forEach((el) => el?.remove());
     },
   };
 }
