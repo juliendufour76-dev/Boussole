@@ -67,6 +67,11 @@
       "type": "number",
       "description": "Dur\u00e9e d'intervention saisie par le d\u00e9veloppeur (en minutes). Obligatoire pour passer le ticket en attente de validation ou valid\u00e9."
     },
+    "started_at": {
+      "type": "string",
+      "format": "date-time",
+      "description": "Premier passage en \u00ab En cours \u00bb : base du calcul automatique du temps de traitement"
+    },
     "attachments": {
       "type": "array",
       "items": {

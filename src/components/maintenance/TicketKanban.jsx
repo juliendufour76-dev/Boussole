@@ -1,84 +1,68 @@
 import React, { useMemo } from 'react';
 import { DragDropContext, Droppable, Draggable } from '@hello-pangea/dnd';
 import TicketCard from './TicketCard';
+import LaunchableCard from './LaunchableCard';
+import KanbanColumnHeader from './KanbanColumnHeader';
 
 // Colonnes visibles du Kanban — les tickets "validated" sont archivés et masqués ici.
 const COLUMNS = [
-  { id: 'todo', label: 'À faire' },
-  { id: 'in_progress', label: 'En cours' },
-  { id: 'waiting_validation', label: 'À valider' },
+  { id: 'todo', label: 'À faire', hint: 'À prendre en charge', dot: 'bg-muted-foreground' },
+  { id: 'in_progress', label: 'En cours', hint: 'Chrono lancé', dot: 'bg-primary' },
+  { id: 'waiting_validation', label: 'À valider', hint: 'Retour client attendu', dot: 'bg-warning' },
 ];
 
-export default function TicketKanban({ tickets, sites, onOpenTicket, onMoveTicket }) {
-  const sitesById = useMemo(() => {
-    const map = {};
-    sites.forEach((s) => {
-      map[s.id] = s;
-    });
-    return map;
-  }, [sites]);
+export default function TicketKanban({ tickets, sites, onOpenTicket, onMoveTicket, onCompleteTicket, launching, onLaunched }) {
+  const sitesById = useMemo(() => Object.fromEntries(sites.map((s) => [s.id, s])), [sites]);
 
   const grouped = useMemo(() => {
     const g = { todo: [], in_progress: [], waiting_validation: [] };
     tickets.forEach((t) => {
-      if (g[t.status]) g[t.status].push(t);
+      // La carte en cours de lancement reste dans sa colonne d'origine le temps de l'animation.
+      const status = t.id === launching?.id ? launching.fromStatus : t.status;
+      if (g[status]) g[status].push(t);
     });
     return g;
-  }, [tickets]);
+  }, [tickets, launching]);
 
-  const handleDragEnd = (result) => {
-    const { destination, source, draggableId } = result;
-    if (!destination) return;
-    if (destination.droppableId === source.droppableId) return;
+  const handleDragEnd = ({ destination, source, draggableId }) => {
+    if (!destination || destination.droppableId === source.droppableId) return;
     onMoveTicket?.(draggableId, destination.droppableId);
   };
 
   return (
     <DragDropContext onDragEnd={handleDragEnd}>
-      <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-4 overflow-x-clip">
         {COLUMNS.map((col) => {
           const items = grouped[col.id] || [];
           return (
-            <div key={col.id} className="flex flex-col min-w-0">
-              <div className="flex items-center justify-between mb-3 px-1">
-                <div className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
-                  {col.label}
-                </div>
-                <span className="text-[11px] text-muted-foreground">{items.length}</span>
-              </div>
+            <section key={col.id} aria-label={col.label} className="flex flex-col min-w-0">
+              <KanbanColumnHeader column={col} count={items.length} />
               <Droppable droppableId={col.id}>
                 {(provided, snapshot) => (
                   <div
                     ref={provided.innerRef}
                     {...provided.droppableProps}
-                    className={`flex-1 rounded-2xl p-2 space-y-2 min-h-[120px] transition border ${
-                      snapshot.isDraggingOver
-                        ? 'bg-primary/5 border-primary/40'
-                        : 'bg-muted/30 border-transparent'
+                    className={`flex-1 rounded-2xl p-2 space-y-2 min-h-[160px] transition border-2 border-dashed ${
+                      snapshot.isDraggingOver ? 'bg-primary/5 border-primary/40' : 'bg-muted/40 border-transparent'
                     }`}
                   >
                     {items.length === 0 && !snapshot.isDraggingOver && (
-                      <div className="text-[11px] text-muted-foreground/60 text-center py-6">
-                        —
-                      </div>
+                      <div className="text-xs text-muted-foreground text-center py-10">Glissez un ticket ici</div>
                     )}
                     {items.map((t, index) => (
-                      <Draggable key={t.id} draggableId={t.id} index={index} disableInteractiveElementBlocking>
+                      <Draggable key={t.id} draggableId={t.id} index={index} isDragDisabled={t.id === launching?.id} disableInteractiveElementBlocking>
                         {(prov, snap) => (
-                          <div
-                            ref={prov.innerRef}
-                            {...prov.draggableProps}
-                            {...prov.dragHandleProps}
-                            style={{
-                              ...prov.draggableProps.style,
-                              opacity: snap.isDragging ? 0.85 : 1,
-                            }}
-                          >
-                            <TicketCard
-                              ticket={t}
-                              site={sitesById[t.site_id]}
-                              onClick={() => onOpenTicket?.(t)}
-                            />
+                          <div ref={prov.innerRef} {...prov.draggableProps} {...prov.dragHandleProps} style={prov.draggableProps.style}>
+                            <div className={snap.isDragging ? 'rotate-2 shadow-2xl rounded-xl' : ''}>
+                              <LaunchableCard launching={t.id === launching?.id} onLaunched={() => onLaunched?.(t.id)}>
+                                <TicketCard
+                                  ticket={t}
+                                  site={sitesById[t.site_id]}
+                                  onClick={() => onOpenTicket?.(t)}
+                                  onComplete={onCompleteTicket ? () => onCompleteTicket(t) : undefined}
+                                />
+                              </LaunchableCard>
+                            </div>
                           </div>
                         )}
                       </Draggable>
@@ -87,7 +71,7 @@ export default function TicketKanban({ tickets, sites, onOpenTicket, onMoveTicke
                   </div>
                 )}
               </Droppable>
-            </div>
+            </section>
           );
         })}
       </div>

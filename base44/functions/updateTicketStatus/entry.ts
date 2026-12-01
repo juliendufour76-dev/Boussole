@@ -181,6 +181,10 @@ Deno.serve(async (req) => {
     if (justValidated && !ticket.validated_at) {
       updates.validated_at = new Date().toISOString();
     }
+    // Démarre le chrono au premier passage « En cours ».
+    if (patch.status === 'in_progress' && !ticket.started_at) {
+      updates.started_at = new Date().toISOString();
+    }
     const updated = await base44.asServiceRole.entities.Ticket.update(ticket_id, updates);
 
     // Log

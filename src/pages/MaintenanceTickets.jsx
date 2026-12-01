@@ -14,6 +14,9 @@ import TicketKanban from '@/components/maintenance/TicketKanban.jsx';
 import TicketDetailDrawer from '@/components/maintenance/TicketDetailDrawer';
 import TicketSubmitForm from '@/components/maintenance/TicketSubmitForm';
 import TicketsHistory from '@/components/maintenance/TicketsHistory';
+import CompleteTicketDialog from '@/components/maintenance/CompleteTicketDialog';
+import DeveloperStats from '@/components/maintenance/DeveloperStats';
+import { formatMinutes } from '@/lib/ticketTime';
 
 export default function MaintenanceTickets() {
   const { user, isAuthenticated, isLoadingAuth } = useAuth();
@@ -27,6 +30,10 @@ export default function MaintenanceTickets() {
   const [activeTicket, setActiveTicket] = useState(null);
   const [createOpen, setCreateOpen] = useState(false);
   const [view, setView] = useState('kanban'); // kanban | history
+  const [mineOnly, setMineOnly] = useState(false);
+  const [completing, setCompleting] = useState(null);
+  const [launching, setLaunching] = useState(null); // { id, fromStatus }
+  const [statsKey, setStatsKey] = useState(0);
 
   useEffect(() => {
     if (!isLoadingAuth && !isAuthenticated) navigate('/connexion', { replace: true });
@@ -59,8 +66,9 @@ export default function MaintenanceTickets() {
   // Le Kanban masque les tickets validés (archivés) — ils restent accessibles via la fiche site.
   const filtered = useMemo(() => {
     return tickets.filter((t) => {
-      if (t.status === 'validated') return false;
+      if (t.status === 'validated' && t.id !== launching?.id) return false;
       if (siteFilter !== 'all' && t.site_id !== siteFilter) return false;
+      if (mineOnly && t.assignee_email !== user?.email) return false;
       if (!search) return true;
       const q = search.toLowerCase();
       return (
@@ -69,7 +77,36 @@ export default function MaintenanceTickets() {
         String(t.ticket_number || '').includes(q)
       );
     });
-  }, [tickets, search, siteFilter]);
+  }, [tickets, search, siteFilter, mineOnly, launching, user]);
+
+  // Clôture : la requête part pendant que la carte décolle ; en cas d'erreur, la carte revient.
+  const confirmComplete = async (minutes) => {
+    const t = completing;
+    setCompleting(null);
+    setLaunching({ id: t.id, fromStatus: t.status });
+    const patch = { status: 'validated', intervention_duration_minutes: minutes };
+    if (!t.assignee_email && user) {
+      patch.assignee_email = user.email;
+      patch.assignee_name = user.full_name || user.email;
+    }
+    const res = await base44.functions
+      .invoke('updateTicketStatus', { ticket_id: t.id, patch })
+      .catch((e) => ({ data: { error: e?.response?.data?.error || e.message } }));
+    if (res?.data?.error) {
+      setLaunching(null);
+      setTickets((prev) => prev.map((x) => (x.id === t.id ? t : x)));
+      toast({ title: 'Clôture impossible', description: res.data.error, variant: 'destructive' });
+      return;
+    }
+    setTickets((prev) => prev.map((x) => (x.id === t.id ? res.data.ticket : x)));
+    setStatsKey((k) => k + 1);
+    toast({ title: `Ticket #${t.ticket_number || ''} terminé`, description: `${formatMinutes(minutes)} enregistrées.` });
+  };
+
+  const handleLaunched = (id) => {
+    setTickets((prev) => prev.map((x) => (x.id === id ? { ...x, status: 'validated' } : x)));
+    setLaunching(null);
+  };
 
   const handleMoveTicket = async (ticketId, newStatus) => {
     const previous = tickets.find((t) => t.id === ticketId);
@@ -96,6 +133,8 @@ export default function MaintenanceTickets() {
         description: res.data.error,
         variant: 'destructive',
       });
+    } else {
+      setStatsKey((k) => k + 1);
     }
   };
 
@@ -155,6 +194,15 @@ export default function MaintenanceTickets() {
                       ))}
                     </SelectContent>
                   </Select>
+                  <button
+                    onClick={() => setMineOnly((v) => !v)}
+                    aria-pressed={mineOnly}
+                    className={`h-10 px-4 rounded-full text-xs font-medium border transition ${
+                      mineOnly ? 'bg-foreground text-background border-foreground' : 'bg-card border-border text-muted-foreground hover:text-foreground'
+                    }`}
+                  >
+                    Mes tickets
+                  </button>
                 </>
               )}
               <div className="flex items-center rounded-full border border-border bg-card p-1">
@@ -198,12 +246,18 @@ export default function MaintenanceTickets() {
               </p>
             </div>
           ) : (
-            <TicketKanban
-              tickets={filtered}
-              sites={sites}
-              onOpenTicket={setActiveTicket}
-              onMoveTicket={handleMoveTicket}
-            />
+            <>
+              <DeveloperStats tickets={tickets} refreshKey={statsKey} />
+              <TicketKanban
+                tickets={filtered}
+                sites={sites}
+                onOpenTicket={setActiveTicket}
+                onMoveTicket={handleMoveTicket}
+                onCompleteTicket={setCompleting}
+                launching={launching}
+                onLaunched={handleLaunched}
+              />
+            </>
           )}
         </motion.div>
       </div>
@@ -217,6 +271,8 @@ export default function MaintenanceTickets() {
         onUpdated={(t) => setTickets((prev) => prev.map((x) => (x.id === t.id ? t : x)))}
         onDeleted={(id) => setTickets((prev) => prev.filter((t) => t.id !== id))}
       />
+
+      <CompleteTicketDialog ticket={completing} onCancel={() => setCompleting(null)} onConfirm={confirmComplete} />
 
       <Dialog open={createOpen} onOpenChange={setCreateOpen}>
         <DialogContent className="max-w-2xl max-h-[90vh] overflow-y-auto">
