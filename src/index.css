@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Poppins:wght@300;400;500;600;700&family=JetBrains+Mono:wght@400;500&family=Space+Grotesk:wght@500;600&display=swap');
 @import './lib/maintenance-theme.css';
 
 @tailwind base;
@@ -48,7 +48,8 @@
     --brand-foreground: 0 0% 100%;
 
     --gold: 42 95% 55%;
-    --space: 190 62% 7%;
+    --space: 228 44% 4%;
+    --space-glow: 228 39% 9%;
 
     --chart-1: 15 94% 56%;
     --chart-2: 189 65% 25%;
@@ -61,6 +62,7 @@
     --font-serif: 'Poppins', system-ui, -apple-system, sans-serif;
     --font-sans: 'Poppins', system-ui, -apple-system, sans-serif;
     --font-mono: 'JetBrains Mono', monospace;
+    --font-display: 'Space Grotesk', 'Poppins', system-ui, sans-serif;
   }
 
   .dark {
@@ -90,7 +92,30 @@
     --brand: 15 94% 56%;
     --brand-foreground: 0 0% 100%;
     --gold: 42 95% 55%;
-    --space: 190 62% 5%;
+    --space: 228 44% 4%;
+    --space-glow: 228 39% 9%;
+  }
+
+  /* Palette « galaxie » : verre sombre pour les surcouches de la carte 3D, quel que soit le thème */
+  .theme-galaxy {
+    color-scheme: dark;
+    --background: 228 44% 4%;
+    --foreground: 226 55% 96%;
+    --card: 228 39% 9%;
+    --card-foreground: 226 55% 96%;
+    --popover: 228 39% 9%;
+    --popover-foreground: 226 55% 96%;
+    --secondary: 228 25% 14%;
+    --secondary-foreground: 226 55% 96%;
+    --muted: 228 25% 14%;
+    --muted-foreground: 225 18% 67%;
+    --accent: 228 25% 16%;
+    --accent-foreground: 226 55% 96%;
+    --border: 228 22% 20%;
+    --input: 228 22% 20%;
+    --success: 155 69% 55%;
+    --warning: 36 100% 65%;
+    --destructive: 354 100% 65%;
   }
 
   /* Force la palette claire sur une zone (ex. menu vitré au-dessus de la carte 3D), quel que soit le thème */
@@ -161,6 +186,9 @@
   .scrollbar-thin::-webkit-scrollbar-thumb {
     background: hsl(var(--border));
     border-radius: 3px;
+  }
+  .bg-galaxy {
+    background: radial-gradient(ellipse at 50% 55%, hsl(var(--space-glow)) 0%, hsl(var(--space)) 70%);
   }
   .grain {
     position: relative;

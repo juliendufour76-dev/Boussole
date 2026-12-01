@@ -18,18 +18,18 @@ export default function MonitoringSections({ monitor: m }) {
   const pluginUpdates = m.plugin_updates || [];
 
   return (
-    <div className="space-y-3">
+    <div className="space-y-6">
       {(m.alerts || []).length > 0 && (
         <div className="space-y-1.5">
           {m.alerts.map((a, i) => (
-            <div key={i} className={`flex items-start gap-2 text-xs rounded-xl px-3 py-2 ${a.level === 'critical' ? 'bg-red-50 text-red-700' : 'bg-amber-50 text-amber-800'}`}>
+            <div key={i} className={`flex items-start gap-2 text-xs rounded-xl px-3 py-2 ${a.level === 'critical' ? 'bg-destructive/15 text-destructive' : 'bg-warning/15 text-warning'}`}>
               {a.level === 'critical' ? <AlertOctagon className="w-3.5 h-3.5 mt-0.5 shrink-0" /> : <AlertTriangle className="w-3.5 h-3.5 mt-0.5 shrink-0" />}
               {a.message}
             </div>
           ))}
         </div>
       )}
-      <div className="grid sm:grid-cols-2 gap-3">
+      <div className="space-y-6">
         <MetricSection icon={Activity} title="Disponibilité">
           <MetricRow label="Statut" value={m.uptime_status ? (m.uptime_status === 'up' ? 'En ligne' : 'Hors ligne') : null} tone={m.uptime_status === 'up' ? 'ok' : 'bad'} />
           <MetricRow label="Code HTTP" value={m.uptime_http_code} />

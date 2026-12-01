@@ -4,6 +4,7 @@ import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid, Puzzle
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
 import ThemeToggle from '@/components/ThemeToggle';
+import ImmersiveHeader from './ImmersiveHeader';
 
 const NAV = [
   { to: '/maintenance', label: 'Tickets', icon: LayoutGrid, end: true },
@@ -22,10 +23,12 @@ export default function MaintenanceShell({ children, wide = false, immersive = f
   // Expose la hauteur du menu (--shell-h) pour placer les surcouches du mode plein écran.
   useEffect(() => {
     const el = headerRef.current;
-    const ro = new ResizeObserver(() => document.documentElement.style.setProperty('--shell-h', `${el.offsetHeight}px`));
+    const ro = new ResizeObserver(() =>
+      document.documentElement.style.setProperty('--shell-h', `${Math.round(el.getBoundingClientRect().bottom)}px`)
+    );
     ro.observe(el);
     return () => ro.disconnect();
-  }, []);
+  }, [immersive]);
   const location = useLocation();
   const navigate = useNavigate();
   const { user, logout } = useAuth();
@@ -34,6 +37,25 @@ export default function MaintenanceShell({ children, wide = false, immersive = f
   const navItems = isRecetteur ? NAV.filter((i) => i.to === '/maintenance/recettage') : NAV;
   const mainContainer = wide ? 'mx-auto px-6 py-8' : 'max-w-6xl mx-auto px-6 py-10';
   const row = immersive ? 'px-6' : 'max-w-6xl mx-auto px-6';
+
+  if (immersive) {
+    return (
+      <div className="min-h-screen bg-background">
+        <ImmersiveHeader
+          ref={headerRef}
+          navItems={navItems}
+          pathname={location.pathname}
+          user={user}
+          isRecetteur={isRecetteur}
+          onTools={() => navigate('/tools')}
+          onLogout={() => logout()}
+          extensionUrl={EXTENSION_DOWNLOAD_URL}
+          toolbar={toolbar}
+        />
+        <main>{children}</main>
+      </div>
+    );
+  }
 
   return (
     <div className="min-h-screen bg-background">

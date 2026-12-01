@@ -1,12 +1,14 @@
 import React, { useMemo, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import { MousePointerClick, Orbit } from 'lucide-react';
 import ParcMap3D from './ParcMap3D';
 import SiteDetailPanel from './SiteDetailPanel';
 import { STATE_META, getMonitorState } from '@/lib/monitoring';
 
-// fullscreen : la carte occupe tout l'écran, sous le menu vitré (hauteur exposée via --shell-h).
-export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onEdit, onConnect, onHistory, fullscreen = false, legend = null }) {
+// Carte « galaxie » plein écran, sous le menu vitré (hauteur exposée via --shell-h).
+export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onEdit, onConnect, onHistory, legend = null }) {
   const [selectedId, setSelectedId] = useState(null);
+  const [touched, setTouched] = useState(false);
 
   const nodes = useMemo(
     () =>
@@ -26,52 +28,44 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
   );
 
   const selected = sites.find((s) => s.id === selectedId);
-  const panel = selected && (
-    <SiteDetailPanel
-      site={selected}
-      monitor={monitorsBySite[selected.id]}
-      openTickets={openTicketsFor(selected.id)}
-      onEdit={() => onEdit(selected)}
-      onHistory={() => onHistory(selected)}
-      onConnect={onConnect ? () => onConnect(selected) : undefined}
-      onClose={() => setSelectedId(null)}
-      className={fullscreen ? 'h-full shadow-2xl' : undefined}
-    />
-  );
-  const hints = (
-    <>
-      <span className="inline-flex items-center gap-1"><Orbit className="w-3.5 h-3.5" /> Glissez pour pivoter</span>
-      <span className="inline-flex items-center gap-1"><MousePointerClick className="w-3.5 h-3.5" /> Touchez un site</span>
-    </>
-  );
-
-  if (fullscreen) {
-    return (
-      <div className="absolute inset-0">
-        <ParcMap3D nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} />
-        {legend && <div className="theme-light absolute left-4 bottom-4 max-w-[calc(100vw-2rem)] lg:max-w-[60vw]">{legend}</div>}
-        <div className="absolute right-4 bottom-4 hidden xl:flex items-center gap-3 text-[11px] text-white/60 pointer-events-none">
-          {selected ? null : hints}
-        </div>
-        {panel && (
-          <div className="absolute right-4 bottom-4 top-[calc(var(--shell-h,9rem)_+_1rem)] w-[420px] max-w-[calc(100vw-2rem)]">
-            {panel}
-          </div>
-        )}
-      </div>
-    );
-  }
 
   return (
-    <div className={`grid gap-4 ${selected ? 'lg:grid-cols-[1fr_420px]' : ''}`}>
-      <div className="relative h-[60vh] lg:h-[72vh] rounded-3xl overflow-hidden bg-space">
-        <ParcMap3D nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} />
-        <div className="absolute left-4 bottom-4 flex items-center gap-3 text-[11px] text-white/60 pointer-events-none">{hints}</div>
-        <div className="absolute right-4 top-4 text-[10px] uppercase tracking-[0.2em] text-white/50 pointer-events-none">
-          {sites.length} site{sites.length > 1 ? 's' : ''}
-        </div>
+    <div className="theme-galaxy absolute inset-0 bg-galaxy text-foreground" onPointerDown={() => setTouched(true)}>
+      <ParcMap3D nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} />
+
+      {legend && <div className="absolute left-4 bottom-4 z-10">{legend}</div>}
+
+      <div
+        className={`absolute left-1/2 -translate-x-1/2 bottom-5 hidden md:flex items-center gap-5 text-xs text-muted-foreground/70 pointer-events-none transition-opacity duration-700 ${
+          touched ? 'opacity-0' : 'opacity-100'
+        }`}
+      >
+        <span className="inline-flex items-center gap-1.5"><Orbit className="w-3.5 h-3.5" /> Glissez pour pivoter</span>
+        <span className="inline-flex items-center gap-1.5"><MousePointerClick className="w-3.5 h-3.5" /> Cliquez sur un site</span>
       </div>
-      {panel}
+
+      <AnimatePresence>
+        {selected && (
+          <motion.div
+            key="panel"
+            initial={{ x: '110%' }}
+            animate={{ x: 0 }}
+            exit={{ x: '110%' }}
+            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
+            className="absolute z-20 right-4 bottom-4 top-[calc(var(--shell-h,9rem)_+_1rem)] w-[400px] max-w-[calc(100vw-2rem)]"
+          >
+            <SiteDetailPanel
+              site={selected}
+              monitor={monitorsBySite[selected.id]}
+              openTickets={openTicketsFor(selected.id)}
+              onEdit={() => onEdit(selected)}
+              onHistory={() => onHistory(selected)}
+              onConnect={onConnect ? () => onConnect(selected) : undefined}
+              onClose={() => setSelectedId(null)}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

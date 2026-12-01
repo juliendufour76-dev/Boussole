@@ -19,6 +19,7 @@ import { generateAccessToken } from '@/lib/maintenance';
 import { presentPlugins } from '@/lib/maintenancePlugins';
 import ParcMapView from '@/components/parc/ParcMapView';
 import ParcSummary from '@/components/parc/ParcSummary';
+import ParcLegend from '@/components/parc/ParcLegend';
 import SitesFilters from '@/components/parc/SitesFilters';
 import ConnectPluginDialog from '@/components/parc/ConnectPluginDialog';
 import { countStates, getMonitorState, STATE_META } from '@/lib/monitoring';
@@ -240,16 +241,15 @@ export default function MaintenanceSites() {
   return (
     <MaintenanceShell immersive={immersive} toolbar={immersive ? <>{filters}{actions}</> : null}>
       {immersive && (
-        <div className="fixed inset-0 z-0 bg-space">
+        <div className="fixed inset-0 z-0">
           <ParcMapView
-            fullscreen
             sites={filteredSites}
             monitorsBySite={monitorsBySite}
             openTicketsFor={ticketCount}
             onEdit={openEdit}
             onConnect={setConnectSite}
             onHistory={setHistorySite}
-            legend={<ParcSummary className="bg-card/80 backdrop-blur-xl shadow-xl" counts={countStates(sites, monitorsBySite)} total={sites.length} />}
+            legend={<ParcLegend counts={countStates(sites, monitorsBySite)} total={sites.length} />}
           />
         </div>
       )}
