@@ -4,7 +4,7 @@ import ParcMap3D from './ParcMap3D';
 import SiteDetailPanel from './SiteDetailPanel';
 import { STATE_META, getMonitorState } from '@/lib/monitoring';
 
-export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onEdit, onConnect }) {
+export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onEdit, onConnect, onHistory }) {
   const [selectedId, setSelectedId] = useState(null);
 
   const nodes = useMemo(
@@ -44,6 +44,7 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
           monitor={monitorsBySite[selected.id]}
           openTickets={openTicketsFor(selected.id)}
           onEdit={() => onEdit(selected)}
+          onHistory={() => onHistory(selected)}
           onConnect={onConnect ? () => onConnect(selected) : undefined}
           onClose={() => setSelectedId(null)}
         />

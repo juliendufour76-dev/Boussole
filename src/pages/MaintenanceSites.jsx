@@ -56,7 +56,7 @@ export default function MaintenanceSites() {
   const [editing, setEditing] = useState(null);
   const [form, setForm] = useState(EMPTY);
   const [fetchingLogo, setFetchingLogo] = useState(false);
-  const [archivesOpen, setArchivesOpen] = useState(false);
+  const [historySite, setHistorySite] = useState(null);
   const [activeArchivedTicket, setActiveArchivedTicket] = useState(null);
   const [search, setSearch] = useState('');
   const [contractFilter, setContractFilter] = useState('all'); // all | under | none
@@ -315,6 +315,7 @@ export default function MaintenanceSites() {
               openTicketsFor={ticketCount}
               onEdit={openEdit}
               onConnect={setConnectSite}
+              onHistory={setHistorySite}
             />
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
@@ -467,7 +468,7 @@ export default function MaintenanceSites() {
                 <Button
                   variant="outline"
                   size="sm"
-                  onClick={() => setArchivesOpen(true)}
+                  onClick={() => setHistorySite(editingSite)}
                   className="gap-2"
                 >
                   <History className="w-3.5 h-3.5" />
@@ -742,11 +743,11 @@ export default function MaintenanceSites() {
       </Dialog>
 
       <SiteTicketsHistoryDialog
-        open={archivesOpen}
-        onOpenChange={setArchivesOpen}
-        site={editingSite}
+        open={!!historySite}
+        onOpenChange={(o) => !o && setHistorySite(null)}
+        site={historySite}
         onOpenTicket={(t) => {
-          setArchivesOpen(false);
+          setHistorySite(null);
           setActiveArchivedTicket(t);
         }}
       />

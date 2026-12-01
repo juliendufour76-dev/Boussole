@@ -1,13 +1,13 @@
 import React from 'react';
 import { formatDistanceToNow } from 'date-fns';
 import { fr } from 'date-fns/locale';
-import { Globe2, ExternalLink, Pencil, Plug, X, Clock } from 'lucide-react';
+import { Globe2, ExternalLink, Pencil, Plug, X, Clock, History } from 'lucide-react';
 import { Button } from '@/components/ui/button';
 import { STATE_META, getMonitorState } from '@/lib/monitoring';
 import MonitoringSections from './MonitoringSections';
 import SiteFacts from './SiteFacts';
 
-export default function SiteDetailPanel({ site, monitor, openTickets, onEdit, onConnect, onClose }) {
+export default function SiteDetailPanel({ site, monitor, openTickets, onEdit, onHistory, onConnect, onClose }) {
   const state = getMonitorState(monitor);
   const meta = STATE_META[state];
   const hasData = !!monitor?.last_report_at || !!monitor?.uptime_checked_at;
@@ -64,6 +64,7 @@ export default function SiteDetailPanel({ site, monitor, openTickets, onEdit, on
 
       <div className="mt-5 flex flex-wrap gap-2">
         <Button onClick={onEdit} variant="outline" className="rounded-full gap-2"><Pencil className="w-3.5 h-3.5" /> Modifier la fiche</Button>
+        <Button onClick={onHistory} variant="outline" className="rounded-full gap-2"><History className="w-3.5 h-3.5" /> Historique des tickets</Button>
         {onConnect && (
           <Button onClick={onConnect} className="rounded-full gap-2">
             <Plug className="w-3.5 h-3.5" /> {monitor ? 'Reconnecter le plugin' : 'Connecter le plugin'}
