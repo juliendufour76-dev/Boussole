@@ -118,6 +118,20 @@
     --destructive: 354 100% 65%;
   }
 
+  /* Variante sobre des pages maintenance : surfaces opaques, contraste renforcé */
+  .galaxy-sober {
+    --card: 228 34% 10%;
+    --popover: 228 34% 11%;
+    --muted-foreground: 225 20% 74%;
+    --border: 228 22% 22%;
+    --input: 228 22% 24%;
+  }
+  .galaxy-sober h1,
+  .galaxy-sober h2 {
+    font-family: var(--font-display);
+    letter-spacing: -0.02em;
+  }
+
   /* Force la palette claire sur une zone (ex. menu vitré au-dessus de la carte 3D), quel que soit le thème */
   .theme-light {
     color-scheme: light;

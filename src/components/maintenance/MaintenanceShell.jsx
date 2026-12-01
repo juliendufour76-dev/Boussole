@@ -3,7 +3,6 @@ import { Link, useLocation, useNavigate } from 'react-router-dom';
 import { Wrench, Globe2, Settings, ArrowLeft, LogOut, Chrome, LayoutGrid, Puzzle, ClipboardCheck } from 'lucide-react';
 import { useAuth } from '@/lib/AuthContext';
 import { Button } from '@/components/ui/button';
-import ThemeToggle from '@/components/ThemeToggle';
 import ImmersiveHeader from './ImmersiveHeader';
 
 const NAV = [
@@ -28,6 +27,13 @@ export default function MaintenanceShell({ children, wide = false, immersive = f
     );
     ro.observe(el);
     return () => ro.disconnect();
+  }, [immersive]);
+  // Thème galaxie sobre appliqué à toute la page (y compris dialogues et menus en portail).
+  useEffect(() => {
+    if (immersive) return;
+    const root = document.documentElement;
+    root.classList.add('theme-galaxy', 'galaxy-sober');
+    return () => root.classList.remove('theme-galaxy', 'galaxy-sober');
   }, [immersive]);
   const location = useLocation();
   const navigate = useNavigate();
@@ -58,23 +64,23 @@ export default function MaintenanceShell({ children, wide = false, immersive = f
   }
 
   return (
-    <div className="min-h-screen bg-background">
+    <div className="min-h-screen bg-galaxy bg-fixed text-foreground">
       {/* Header — aligné sur la DA de /webprojects ; en mode plein écran : verre blanc contrasté au-dessus de la carte */}
       <header
         ref={headerRef}
         className={
           immersive
             ? 'theme-light fixed top-0 inset-x-0 z-30 text-foreground bg-background/80 backdrop-blur-xl backdrop-saturate-150 border-b border-background shadow-[0_10px_40px_-10px_rgba(0,0,0,0.5)]'
-            : 'sticky top-0 z-30 border-b border-border/60 backdrop-blur bg-background/85'
+            : 'sticky top-0 z-30 border-b border-border/70 backdrop-blur-xl bg-background/90'
         }
       >
         <div className={`${row} py-4 flex items-center justify-between gap-4`}>
           <div className="flex items-center gap-3">
-            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-foreground">
+            <div className="w-9 h-9 rounded-xl flex items-center justify-center bg-card border border-border shadow-[0_0_18px_-4px_hsl(var(--primary)/0.55)]">
               <Wrench className="w-4 h-4 text-primary" />
             </div>
             <div>
-              <div className="text-lg font-semibold leading-tight text-foreground">
+              <div className="font-display text-lg font-semibold leading-tight tracking-tight text-foreground">
                 UpSite
               </div>
               <div className="text-[11px] text-muted-foreground">
@@ -93,7 +99,6 @@ export default function MaintenanceShell({ children, wide = false, immersive = f
                 <ArrowLeft className="w-3.5 h-3.5" /> Outils
               </Button>
             )}
-            <ThemeToggle />
             <Button
               onClick={() => logout()}
               variant="ghost"
