@@ -1,5 +1,5 @@
 import React, { useMemo, useState } from 'react';
-import { AnimatePresence, motion } from 'framer-motion';
+import { AnimatePresence, motion, useReducedMotion } from 'framer-motion';
 import { MousePointerClick, Orbit } from 'lucide-react';
 import ParcMap3D from './ParcMap3D';
 import SiteDetailPanel from './SiteDetailPanel';
@@ -28,10 +28,14 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
   );
 
   const selected = sites.find((s) => s.id === selectedId);
+  const reduceMotion = useReducedMotion();
+  // Sur grand écran, la fiche occupe ~376 px à droite : la vue 3D se recentre sur l'espace restant.
+  const isDesktop = typeof window !== 'undefined' && window.matchMedia('(min-width: 768px)').matches;
+  const insetRight = selected && isDesktop ? 376 : 0;
 
   return (
     <div className="theme-galaxy absolute inset-0 bg-galaxy text-foreground" onPointerDown={() => setTouched(true)}>
-      <ParcMap3D nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} />
+      <ParcMap3D nodes={nodes} selectedId={selectedId} onSelect={setSelectedId} insetRight={insetRight} />
 
       {legend && <div className="absolute left-4 bottom-4 z-10">{legend}</div>}
 
@@ -48,11 +52,11 @@ export default function ParcMapView({ sites, monitorsBySite, openTicketsFor, onE
         {selected && (
           <motion.div
             key="panel"
-            initial={{ x: '110%' }}
-            animate={{ x: 0 }}
-            exit={{ x: '110%' }}
-            transition={{ type: 'spring', stiffness: 260, damping: 30 }}
-            className="absolute z-20 right-4 bottom-4 top-[calc(var(--shell-h,9rem)_+_1rem)] w-[400px] max-w-[calc(100vw-2rem)]"
+            initial={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 32 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={reduceMotion ? { opacity: 0 } : { opacity: 0, x: 32 }}
+            transition={{ type: 'spring', stiffness: 300, damping: 32 }}
+            className="absolute z-20 inset-x-3 bottom-3 h-[60vh] flex flex-col justify-end pointer-events-none md:inset-x-auto md:right-4 md:bottom-4 md:top-[calc(var(--shell-h,9rem)_+_1rem)] md:h-auto md:justify-start md:w-[360px]"
           >
             <SiteDetailPanel
               site={selected}

@@ -2,7 +2,8 @@ import React, { useEffect, useRef } from 'react';
 import { createParcScene } from '@/lib/parcScene';
 
 // Carte spatiale 3D du parc : un nœud par site, relié au hub UpSite.
-export default function ParcMap3D({ nodes, selectedId, onSelect }) {
+// insetRight : largeur masquée à droite (fiche ouverte) pour recentrer la vue.
+export default function ParcMap3D({ nodes, selectedId, onSelect, insetRight = 0 }) {
   const mountRef = useRef(null);
   const labelRef = useRef(null);
   const apiRef = useRef(null);
@@ -18,6 +19,10 @@ export default function ParcMap3D({ nodes, selectedId, onSelect }) {
   useEffect(() => {
     apiRef.current?.setSelected(selectedId);
   }, [selectedId, nodes]);
+
+  useEffect(() => {
+    apiRef.current?.setInsetRight(insetRight);
+  }, [insetRight, nodes]);
 
   return (
     <div className="absolute inset-0">

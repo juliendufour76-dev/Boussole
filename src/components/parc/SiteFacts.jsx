@@ -13,7 +13,7 @@ export default function SiteFacts({ site }) {
     <dl className="grid grid-cols-2 gap-x-5">
       {facts.map(([label, value]) => (
         <div key={label} className="min-w-0 border-t border-border/60 py-3">
-          <dt className="text-xs text-muted-foreground/70">{label}</dt>
+          <dt className="text-xs text-muted-foreground">{label}</dt>
           <dd className="mt-0.5 text-sm font-medium text-foreground truncate">{value || '—'}</dd>
         </div>
       ))}

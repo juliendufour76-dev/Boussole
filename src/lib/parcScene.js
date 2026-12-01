@@ -46,6 +46,8 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
   // La dérive automatique s'arrête pendant l'interaction et reprend après 6 s d'inactivité.
   let idle;
   let selectedMesh = null;
+  let insetRight = 0;
+  let viewOffset = 0;
   const onStart = () => { clearTimeout(idle); controls.autoRotate = false; };
   const onEnd = () => { clearTimeout(idle); idle = setTimeout(() => { controls.autoRotate = !selectedMesh; }, 6000); };
   controls.addEventListener('start', onStart);
@@ -203,10 +205,17 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
     }
     controls.target.lerp(goal, 0.05);
     controls.update();
-    renderer.render(scene, camera);
 
     const w = container.clientWidth;
     const h = container.clientHeight;
+    // Décale le centre de la vue pour que le site sélectionné reste visible à côté de la fiche.
+    const goalOffset = selectedMesh ? insetRight / 2 : 0;
+    if (Math.abs(goalOffset - viewOffset) > 0.5) viewOffset += (goalOffset - viewOffset) * 0.12;
+    else viewOffset = goalOffset;
+    if (viewOffset) camera.setViewOffset(w, h, viewOffset, 0, w, h);
+    else if (camera.view) camera.clearViewOffset();
+    renderer.render(scene, camera);
+
     const focal = h / (2 * Math.tan(THREE.MathUtils.degToRad(camera.fov / 2)));
     let dMin = Infinity;
     let dMax = 0;
@@ -261,6 +270,9 @@ export function createParcScene(container, labelLayer, nodes, onPick) {
   raf = requestAnimationFrame(tick);
 
   return {
+    setInsetRight(px) {
+      insetRight = px;
+    },
     setSelected(id) {
       selectedMesh = meshes.find((m) => m.userData.id === id) || null;
       ring.visible = selHalo.visible = !!selectedMesh;
