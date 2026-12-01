@@ -10,15 +10,16 @@ const PERIODS = [
 ];
 
 // Indicateurs par développeur : tickets terminés, temps total et moyen, tickets en cours.
-export default function DeveloperStats({ tickets, refreshKey }) {
+export default function DeveloperStats({ tickets, refreshKey, me }) {
   const [period, setPeriod] = useState('30');
   const [data, setData] = useState(null);
 
   const names = useMemo(() => {
     const map = {};
     tickets.forEach((t) => t.assignee_email && (map[t.assignee_email] = t.assignee_name || t.assignee_email));
+    if (me?.email) map[me.email] = me.full_name || me.email;
     return map;
-  }, [tickets]);
+  }, [tickets, me]);
 
   useEffect(() => {
     let alive = true;
@@ -33,12 +34,14 @@ export default function DeveloperStats({ tickets, refreshKey }) {
       const row = (email) => (devs[email || ''] ||= { email, done: 0, minutes: 0, active: 0 });
       (done?.rows || []).forEach((r) => Object.assign(row(r.assignee_email), { done: r.count, minutes: r.sum_intervention_duration_minutes || 0 }));
       (active?.rows || []).forEach((r) => (row(r.assignee_email).active = r.count));
+      // L'utilisateur connecté apparaît toujours, même sans activité sur la période.
+      if (me?.email) row(me.email);
       setData(Object.values(devs).sort((a, b) => b.done - a.done || b.active - a.active));
     });
     return () => {
       alive = false;
     };
-  }, [period, refreshKey]);
+  }, [period, refreshKey, me?.email]);
 
   const maxDone = Math.max(0, ...(data || []).map((d) => d.done));
 

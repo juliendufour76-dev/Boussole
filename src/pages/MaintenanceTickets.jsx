@@ -247,7 +247,7 @@ export default function MaintenanceTickets() {
             </div>
           ) : (
             <>
-              <DeveloperStats tickets={tickets} refreshKey={statsKey} />
+              <DeveloperStats tickets={tickets} refreshKey={statsKey} me={user} />
               <TicketKanban
                 tickets={filtered}
                 sites={sites}
