@@ -1,0 +1,73 @@
+{
+  "name": "Acc\u00e8s r\u00e9serv\u00e9 @pumpup.fr",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "hook",
+      "events": [],
+      "hook_type": "auth_before_admission"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "pumpup_domain_only",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "check_domain": {
+          "switch": [
+            {
+              "when": "${ ((.trigger.data.email // \"\") | endswith(\"@pumpup.fr\")) or ((.trigger.data.email // \"\") | endswith(\"@PUMPUP.FR\")) }",
+              "then": "allow_access",
+              "x-base44": {
+                "title": "Adresse @pumpup.fr"
+              }
+            },
+            {
+              "when": "${ true }",
+              "then": "deny_access"
+            }
+          ],
+          "x-base44": {
+            "title": "V\u00e9rifier le domaine de l'adresse"
+          }
+        }
+      },
+      {
+        "allow_access": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": true
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Autoriser l'acc\u00e8s"
+          }
+        }
+      },
+      {
+        "deny_access": {
+          "call": "calculate_field",
+          "with": {
+            "field": "response",
+            "value": {
+              "allow": false,
+              "reason": "L'acc\u00e8s \u00e0 UpSite est r\u00e9serv\u00e9 aux adresses @pumpup.fr."
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Refuser l'acc\u00e8s"
+          }
+        }
+      }
+    ]
+  },
+  "description": "Avant la premi\u00e8re entr\u00e9e dans l'app, refuse toute adresse qui n'est pas en @pumpup.fr."
+}
