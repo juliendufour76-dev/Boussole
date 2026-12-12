@@ -1,0 +1,39 @@
+{
+  "name": "Envoi des nouveaux tickets vers UpCore",
+  "description": "\u00c0 chaque cr\u00e9ation de ticket (interne, formulaire client ou extension), transmet le ticket \u00e0 UpCore.",
+  "trigger": {
+    "condition": null,
+    "config": {
+      "trigger_type": "entity",
+      "events": [
+        "create"
+      ],
+      "entity_name": "Ticket"
+    }
+  },
+  "definition": {
+    "document": {
+      "dsl": "1.0.0",
+      "name": "forward_ticket_to_upcore",
+      "version": "1.0",
+      "namespace": "base44"
+    },
+    "do": [
+      {
+        "send_to_upcore": {
+          "call": "invoke_backend_function",
+          "with": {
+            "function_name": "forwardTicketToUpCore",
+            "args": {
+              "ticket_id": "${ .trigger.entity_id }"
+            }
+          },
+          "then": "end",
+          "x-base44": {
+            "title": "Envoyer le ticket \u00e0 UpCore"
+          }
+        }
+      }
+    ]
+  }
+}
